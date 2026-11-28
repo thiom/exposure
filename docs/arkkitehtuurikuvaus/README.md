@@ -464,6 +464,7 @@ Ilman skriptiä: `python3 -m unittest`.
 | `test_tags.py` | Normalisointi, pilkkulista, sama nimi = sama tagi, sumea haku, lisäys ja poisto, 20 tagin raja, käyttämättömien tagien poisto, tagisivu |
 | `test_search.py` | Etusivun hakulomake, haku kuvauksesta ja tageista, usean tagin kautta osuva kuva näkyy kerran, haku ilman kirjautumista, tyhjä ja tulokseton haku, SQL-erikoismerkit hakusanassa |
 | `test_comments.py` | Kommentointi omiin ja muiden kuviin, järjestys, pituus, 100 kommentin raja, kirjautumis- ja CSRF-vaatimus, escapointi, paluuosoitteet, poisto kuvan mukana |
+| `test_security.py` | Materiaalin osan 8 tietoturvaongelmat: CSRF-token vaaditaan kaikilla POST-reiteillä (puuttuva, väärä ja toisen istunnon token) ja on jokaisessa POST-lomakkeessa, SQL-injektioyritykset hauissa, tallennettavissa teksteissä ja kirjautumisessa, XSS-yritykset kuvauksessa, kommentissa, käyttäjänimessä ja hakusanassa, ei `safe`-filtteriä sivupohjissa, kuvan `Content-Type` |
 | `test_collections.py` | Luonti, luonnos (lisäys, poisto, järjestys, tekstin säilyminen), validointi ja rajat, pääsynhallinta, muokkaus, poisto, tyhjäksi jäävän kokoelman poisto, katselu, my collections, latest-kokoelmat, sivutus ja haku |
 
 * `tests/base.py`:n `BaseTestCase` luo jokaiselle testille väliaikaisen
