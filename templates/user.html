@@ -38,14 +38,22 @@
 {% include "photo_list.html" %}
 {% include "pagination.html" %}
 {% else %}
+{% if session.user_id == user.id %}
+<p class="empty user-empty">You have not added any photos yet. <a href="/new_photo">Add a photo</a></p>
+{% else %}
 <p class="empty user-empty">{{ user.username }} has not added any photos yet.</p>
+{% endif %}
 {% endif %}
 {% else %}
 {% if collections %}
 {% include "collection_list.html" %}
 {% include "pagination.html" %}
 {% else %}
+{% if session.user_id == user.id %}
+<p class="empty user-empty">You have not created any collections yet. <a href="/new_collection">Create a collection</a></p>
+{% else %}
 <p class="empty user-empty">{{ user.username }} has not created any collections yet.</p>
+{% endif %}
 {% endif %}
 {% endif %}
 {% endblock %}

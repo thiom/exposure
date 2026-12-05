@@ -13,6 +13,9 @@
     <div class="nav-left">
     {% block nav_left %}
       <a href="/latest">latest</a>
+      {% if session.user_id %}
+      <a href="/new_photo">add</a>
+      {% endif %}
     {% endblock %}
     </div>
     <div class="nav-center">
@@ -21,8 +24,6 @@
     <div class="nav-right">
     {% block nav_right %}
       {% if session.user_id %}
-      <a href="/my_photos">my photos</a>
-      <a href="/my_collections">my collections</a>
       <a href="/user/{{ session.user_id }}" title="your user page">{{ session.username }}</a>
       <a href="/logout">log out</a>
       {% else %}

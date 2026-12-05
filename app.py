@@ -61,13 +61,9 @@ def get_own_collection(collection_id):
         abort(403)
     return collection
 
-def check_collection_limit(user_id):
+def collection_limit_reached(user_id):
     count = photo_collections.user_collection_count(user_id)
-    if count < photo_collections.MAX_COLLECTIONS_PER_USER:
-        return True
-    flash("You have reached the maximum of "
-          + str(photo_collections.MAX_COLLECTIONS_PER_USER) + " collections")
-    return False
+    return count >= photo_collections.MAX_COLLECTIONS_PER_USER
 
 def get_page_count(count):
     return max(math.ceil(count / PAGE_SIZE), 1)
@@ -203,18 +199,6 @@ def show_user_collections(user_id, page=1):
                            page=page, page_count=page_count, page_url=page_url, suffix="",
                            collections=user_collections)
 
-@app.route("/my_photos")
-def my_photos():
-    require_login()
-    user_photos = photos.get_user_photos(session["user_id"])
-    return render_template("my_photos.html", photos=user_photos)
-
-@app.route("/my_collections")
-def my_collections():
-    require_login()
-    user_collections = photo_collections.get_user_collections(session["user_id"])
-    return render_template("my_collections.html", collections=user_collections)
-
 @app.route("/collection/<int:collection_id>")
 def show_collection(collection_id):
     collection = photo_collections.get_collection(collection_id)
@@ -227,15 +211,22 @@ def show_collection(collection_id):
 @app.route("/new_collection")
 def new_collection():
     require_login()
-    if not check_collection_limit(session["user_id"]):
-        return redirect("/my_collections")
+    if collection_limit_reached(session["user_id"]):
+        return render_template("add_limit.html", selected="collections",
+                               message="You have reached the maximum of "
+                               + str(photo_collections.MAX_COLLECTIONS_PER_USER)
+                               + " collections")
 
-    session["collection_draft"] = {
-        "collection_id": None,
-        "title": "",
-        "description": "",
-        "photo_ids": [],
-    }
+    # an unfinished new collection is kept, so that it is not lost when the
+    # user switches between the tabs of the add page
+    draft = session.get("collection_draft")
+    if not draft or draft["collection_id"]:
+        session["collection_draft"] = {
+            "collection_id": None,
+            "title": "",
+            "description": "",
+            "photo_ids": [],
+        }
     return redirect("/collection_draft")
 
 @app.route("/edit_collection/<int:collection_id>")
@@ -255,7 +246,7 @@ def show_collection_draft():
     require_login()
     draft = session.get("collection_draft")
     if not draft:
-        return redirect("/my_collections")
+        return redirect("/new_collection")
 
     user_photos = photos.get_user_photos(session["user_id"])
     photos_by_id = {photo["id"]: photo for photo in user_photos}
@@ -263,13 +254,8 @@ def show_collection_draft():
                 if photo_id in photos_by_id]
     available = [photo for photo in user_photos if photo["id"] not in draft["photo_ids"]]
 
-    if draft["collection_id"]:
-        cancel_url = "/collection/" + str(draft["collection_id"])
-    else:
-        cancel_url = "/my_collections"
-
     return render_template("collection_form.html", draft=draft, selected=selected,
-                           available=available, cancel_url=cancel_url,
+                           available=available,
                            has_photos=bool(user_photos),
                            max_photos=photo_collections.MAX_PHOTOS_PER_COLLECTION)
 
@@ -280,7 +266,13 @@ def update_collection_draft():
 
     draft = session.get("collection_draft")
     if not draft:
-        return redirect("/my_collections")
+        return redirect("/new_collection")
+
+    if "cancel" in request.form:
+        del session["collection_draft"]
+        if draft["collection_id"]:
+            return redirect("/collection/" + str(draft["collection_id"]))
+        return redirect("/user/" + str(session["user_id"]) + "/collections")
 
     title = request.form["title"]
     description = request.form["description"]
@@ -340,8 +332,8 @@ def save_collection_draft(draft):
         get_own_collection(collection_id)
         photo_collections.update_collection(collection_id, title, description, photo_ids)
     else:
-        if not check_collection_limit(user_id):
-            return redirect("/my_collections")
+        if collection_limit_reached(user_id):
+            return redirect("/new_collection")
         collection_id = photo_collections.add_collection(user_id, title, description, photo_ids)
 
     del session["collection_draft"]
@@ -362,7 +354,7 @@ def remove_collection(collection_id):
             photo_collections.remove_collection(collection_id)
             if draft and draft["collection_id"] == collection_id:
                 del session["collection_draft"]
-            return redirect("/my_collections")
+            return redirect("/user/" + str(session["user_id"]) + "/collections")
         else:
             if draft and draft["collection_id"] == collection_id:
                 return redirect("/collection_draft")
@@ -403,8 +395,9 @@ def show_image(photo_id):
 def new_photo():
     require_login()
     if photos.user_photo_count(session["user_id"]) >= MAX_PHOTOS_PER_USER:
-        flash("You have reached the maximum of " + str(MAX_PHOTOS_PER_USER) + " photos")
-        return redirect("/my_photos")
+        return render_template("add_limit.html", selected="photos",
+                               message="You have reached the maximum of "
+                               + str(MAX_PHOTOS_PER_USER) + " photos")
     return render_template("new_photo.html", photo={},
                            all_classes=classes.get_all_classes(), class_ids=[])
 
@@ -600,7 +593,7 @@ def remove_photo(photo_id):
         check_csrf()
         if "remove" in request.form:
             photos.remove_photo(photo_id)
-            return redirect("/my_photos")
+            return redirect("/user/" + str(session["user_id"]))
         else:
             return redirect("/edit_photo/" + str(photo_id))
 

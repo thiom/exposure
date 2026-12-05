@@ -3,6 +3,11 @@
 {% block title %}Add new photo{% endblock %}
 
 {% block content %}
+<div class="page-top">
+  {% with selected = "photos" %}
+  {% include "add_tabs.html" %}
+  {% endwith %}
+</div>
 <div class="narrow">
   <h1>add new photo</h1>
   <form action="/create_photo" method="post" enctype="multipart/form-data" class="form">

@@ -13,8 +13,7 @@ Reset Application And Add Photos
 
 Create Collection
     [Arguments]  ${title}=Night walks  ${description}=Evenings by the sea
-    Go To  ${HOME_URL}/my_collections
-    Click  .add-new
+    Open New Collection Form
     Fill Text  id=title  ${title}
     Fill Text  id=description  ${description}
     Click  button.add-plus >> nth=0
@@ -22,34 +21,14 @@ Create Collection
     Click  button[name="save"]
     Get Url  matches  ${HOME_URL}/collection/\\d+$
 
+Open New Collection Form
+    Click  .nav-left >> text=add
+    Click  .add-tabs >> text=collections
+    Get Url  ==  ${HOME_URL}/collection_draft
+
 *** Test Cases ***
-Collection count on my collections is mirrored with the plus button
-    Create Collection
-    Create Collection  Day walks
-    Go To  ${HOME_URL}/my_collections
-    Get Text  .item-count  ==  2 collections
-    Mirrored With Plus Button  .item-count  .collection-list
-
-Plus button on my collections is a sixth of the image height
-    Create Collection
-    Go To  ${HOME_URL}/my_collections
-    ${plus}=  Get BoundingBox  .add-new
-    ${image}=  Get BoundingBox  .collection-card img
-    Should Be True  abs(${plus}[height] - ${image}[height] / 6) < 2
-    Should Be True  abs(${plus}[y] - ${image}[y]) < 2
-
-Without collections the text is centered below the plus button
-    Go To  ${HOME_URL}/my_collections
-    ${latest}=  Get BoundingBox  .nav-left >> text=latest
-    ${plus}=  Get BoundingBox  .add-new
-    ${text}=  Get BoundingBox  .empty >> text=You have not created any collections yet.
-    Should Be True  abs(${plus}[x] - ${latest}[x]) < 2
-    Should Be True  ${plus}[y] + ${plus}[height] <= ${text}[y]
-    Get Style  .empty  text-align  ==  center
-
 User can create a collection
-    Go To  ${HOME_URL}/my_collections
-    Click  .add-new
+    Open New Collection Form
     Fill Text  id=title  Night walks
     Click  button.add-plus >> nth=0
     Get Text  id=selected  *=  in this collection (1 / 50)
@@ -63,8 +42,7 @@ User can create a collection
     Get Element Count  .photo-list img  ==  2
 
 Creating a collection without photos fails
-    Go To  ${HOME_URL}/my_collections
-    Click  .add-new
+    Open New Collection Form
     Fill Text  id=title  Empty
     Click  button[name="save"]
     Get Url  ==  ${HOME_URL}/collection_draft
@@ -99,8 +77,23 @@ User can delete a collection
     Click  .collection-header >> text=edit
     Click  text=delete collection
     Click  input[name="remove"]
-    Get Url  ==  ${HOME_URL}/my_collections
+    Get Url  matches  ${HOME_URL}/user/\\d+/collections$
     Get Text  .empty  *=  You have not created any collections yet
     # the photos are not deleted with the collection
-    Go To  ${HOME_URL}/my_photos
+    Click  .tabs >> text=photos
     Get Element Count  .photo-list img  ==  2
+
+Unfinished collection is kept when switching tabs and cancel discards it
+    Open New Collection Form
+    Fill Text  id=title  Unfinished
+    Click  button.add-plus >> nth=0
+    Click  .add-tabs >> text=photos
+    Get Url  ==  ${HOME_URL}/new_photo
+    Click  .add-tabs >> text=collections
+    Get Property  id=title  value  ==  Unfinished
+    Get Text  id=selected  *=  in this collection (1 / 50)
+    Click  button[name="cancel"]
+    Get Url  matches  ${HOME_URL}/user/\\d+/collections$
+    Click  .nav-left >> text=add
+    Click  .add-tabs >> text=collections
+    Get Property  id=title  value  ==  ${EMPTY}

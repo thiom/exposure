@@ -48,7 +48,7 @@ Create User
 
 User Should Be Logged In
     Get Element Count  .nav-right >> text=log out  ==  1
-    Get Element Count  .nav-right >> text=my photos  ==  1
+    Get Element Count  .nav-left >> text=add  ==  1
 
 User Should Not Be Logged In
     Get Element Count  .nav-right >> text=log out  ==  0
@@ -68,16 +68,3 @@ Add Photo
     ${url}=  Get Url
     ${photo_id}=  Evaluate  $url.split("/")[-1]
     RETURN  ${photo_id}
-
-Mirrored With Plus Button
-    [Documentation]  The element is on the right edge of the page with its top
-    ...  in line with the plus button and as far from the edge as the plus
-    ...  button is from the left edge, and it does not overlap the list.
-    [Arguments]  ${element}  ${list}
-    ${plus}=  Get BoundingBox  .add-new
-    ${box}=  Get BoundingBox  ${element}
-    ${items}=  Get BoundingBox  ${list}
-    ${page_width}=  Get Property  .top-bar  clientWidth
-    Should Be True  abs(${box}[y] - ${plus}[y]) < 2
-    Should Be True  abs(${page_width} - ${box}[x] - ${box}[width] - ${plus}[x]) < 2
-    Should Be True  ${items}[x] + ${items}[width] < ${box}[x]

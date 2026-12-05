@@ -57,7 +57,7 @@ User can delete a photo
     Go To  ${HOME_URL}/edit_photo/${photo_id}
     Click  a >> text=delete photo
     Click  input[name="remove"]
-    Get Url  ==  ${HOME_URL}/my_photos
+    Get Url  matches  ${HOME_URL}/user/\\d+$
     Get Text  .empty  *=  You have not added any photos yet
     Go To  ${HOME_URL}/photo/${photo_id}
     Get Text  h1  ==  error 404
@@ -76,33 +76,17 @@ Search finds a photo and back returns to the results
     Click  .photo-info >> text=back
     Get Url  ==  ${HOME_URL}/search?query=sea
 
-Without photos the text is centered below the plus button
-    Go To  ${HOME_URL}/my_photos
-    ${latest}=  Get BoundingBox  .nav-left >> text=latest
-    ${plus}=  Get BoundingBox  .add-new
-    ${text}=  Get BoundingBox  .empty >> text=You have not added any photos yet.
-    Should Be True  abs(${plus}[x] - ${latest}[x]) < 2
-    Should Be True  ${plus}[y] + ${plus}[height] <= ${text}[y]
-    Get Style  .empty  text-align  ==  center
-
-Photo count on my photos is mirrored with the plus button
-    Add Photo
-    Add Photo
-    Go To  ${HOME_URL}/my_photos
-    Get Text  .item-count  ==  2 photos
-    Mirrored With Plus Button  .item-count  .photo-list
-
-Plus button on my photos is in line with latest and opens the add page
-    Add Photo
-    Go To  ${HOME_URL}/my_photos
-    ${latest}=  Get BoundingBox  .nav-left >> text=latest
-    ${plus}=  Get BoundingBox  .add-new
-    ${photo}=  Get BoundingBox  .photo-list img
-    Should Be True  abs(${plus}[x] - ${latest}[x]) < 2
-    Should Be True  abs(${plus}[y] - ${photo}[y]) < 2
-    Should Be True  ${plus}[x] + ${plus}[width] < ${photo}[x]
-    Click  .add-new
+Add link in the top bar opens the add page with tabs
+    Go To  ${HOME_URL}/
+    Get Element Count  .nav-right >> text=my photos  ==  0
+    Click  .nav-left >> text=add
     Get Url  ==  ${HOME_URL}/new_photo
+    Get Text  .add-tabs a.selected  ==  photos
+    Get Text  h1  ==  add new photo
+    Click  .add-tabs >> text=collections
+    Get Url  ==  ${HOME_URL}/collection_draft
+    Get Text  .add-tabs a.selected  ==  collections
+    Get Text  h1  ==  new collection
 
 User page shows statistics and photos of the user
     Add Photo  Lake at dawn
@@ -114,7 +98,7 @@ User page shows statistics and photos of the user
     Get Text  .user-statistics  *=  photos
     Get Element Count  .photo-list img  ==  1
     Click  .tabs >> text=collections
-    Get Text  .empty  *=  maija has not created any collections yet.
+    Get Text  .empty  *=  You have not created any collections yet.
 
 Username in the top bar opens the own user page
     Go To  ${HOME_URL}/

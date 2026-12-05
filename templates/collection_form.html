@@ -3,6 +3,13 @@
 {% block title %}{% if draft.collection_id %}Edit collection{% else %}New collection{% endif %}{% endblock %}
 
 {% block content %}
+{% if not draft.collection_id %}
+<div class="page-top">
+  {% with selected = "collections" %}
+  {% include "add_tabs.html" %}
+  {% endwith %}
+</div>
+{% endif %}
 <form action="/update_collection_draft" method="post" class="collection-form">
   <div class="collection-form-top form">
     <h1>{% if draft.collection_id %}edit collection{% else %}new collection{% endif %}</h1>
@@ -22,7 +29,7 @@
         <a href="/remove_collection/{{ draft.collection_id }}" class="button danger">delete collection</a>
         {% endif %}
       </span>
-      <a href="{{ cancel_url }}" class="button">cancel</a>
+      <button type="submit" name="cancel" value="1" formnovalidate>cancel</button>
     </div>
   </div>
 

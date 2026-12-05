@@ -82,7 +82,10 @@ class TestAddPhoto(BaseTestCase):
             self.add_photo()
             self.assertEqual(self.upload_photo().status_code, 403)
             response = self.client.get("/new_photo")
-            self.assertEqual(response.headers["Location"], "/my_photos")
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b"You have reached the maximum of 2 photos", response.data)
+            self.assertIn(b'<a href="/new_photo" class="selected">photos</a>', response.data)
+            self.assertNotIn(b'name="description"', response.data)
         finally:
             app_module.MAX_PHOTOS_PER_USER = original
         self.assertEqual(app_module.MAX_PHOTOS_PER_USER, 500)
@@ -136,8 +139,8 @@ class TestShowPhoto(BaseTestCase):
             self.assertIn(b'href="/" class="button">back', response.data)
 
     def test_photo_lists_link_back_to_list(self):
-        response = self.client.get("/my_photos")
-        self.assertIn(b"?back=/my_photos", response.data)
+        response = self.client.get("/user/1")
+        self.assertIn(b"?back=/user/1", response.data)
 
 class TestEditPhoto(BaseTestCase):
     def setUp(self):
@@ -203,7 +206,7 @@ class TestRemovePhoto(BaseTestCase):
         self.execute("INSERT INTO comments (photo_id, user_id, content) VALUES (?, ?, ?)",
                    [self.photo_id, user_id, "Nice"])
         response = self.post(self.url, {"remove": "delete photo"})
-        self.assertEqual(response.headers["Location"], "/my_photos")
+        self.assertEqual(response.headers["Location"], "/user/" + str(user_id))
         self.assertEqual(self.query("SELECT COUNT(*) FROM photos")[0][0], 0)
         self.assertEqual(self.client.get("/photo/" + str(self.photo_id)).status_code, 404)
 
@@ -229,45 +232,6 @@ class TestPhotoLists(BaseTestCase):
     def setUp(self):
         super().setUp()
         self.register("maija")
-
-    def test_my_photos_shows_only_own_photos(self):
-        other_id = self.add_photo()
-        self.logout()
-        self.register("uolevi")
-        own_id = self.add_photo()
-
-        response = self.client.get("/my_photos")
-        self.assertIn(b"/image/" + str(own_id).encode() + b'"', response.data)
-        self.assertNotIn(b"/image/" + str(other_id).encode() + b'"', response.data)
-        self.assertIn(b'href="/new_photo" class="add-new"', response.data)
-        self.assertNotIn(b"add new</a>", response.data)
-
-    def test_my_photos_add_button_without_photos(self):
-        response = self.client.get("/my_photos")
-        self.assertIn(b'href="/new_photo" class="add-new"', response.data)
-        self.assertIn(b"not added any photos", response.data)
-        self.assertIn(b'class="my-photos no-items"', response.data)
-
-    def test_my_photos_shows_own_photo_count(self):
-        self.add_photo()
-        response = self.client.get("/my_photos")
-        self.assertIn(b'<p class="item-count">1 photo</p>', response.data)
-        self.add_photo()
-        self.logout()
-        self.register("uolevi")
-        self.add_photo()
-        self.logout()
-        self.login("maija")
-        response = self.client.get("/my_photos")
-        self.assertIn(b'<p class="item-count">2 photos</p>', response.data)
-
-    def test_my_photos_has_no_count_without_photos(self):
-        response = self.client.get("/my_photos")
-        self.assertNotIn(b"item-count", response.data)
-
-    def test_my_photos_requires_login(self):
-        self.logout()
-        self.assertEqual(self.client.get("/my_photos").status_code, 403)
 
     def test_latest_pagination(self):
         photo_ids = [self.add_photo() for _ in range(21)]

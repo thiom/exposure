@@ -42,12 +42,22 @@ class TestUserPage(BaseTestCase):
         self.assertEqual(self.client.get("/user/999/collections").status_code, 404)
 
     def test_empty_user_page(self):
+        self.logout()
         response = self.client.get(self.url)
         self.assertIn(b"<dt>photos</dt>\n    <dd>0</dd>", response.data)
         self.assertIn(b"maija has not added any photos yet.", response.data)
+        self.assertNotIn(b'href="/new_photo"', response.data)
         self.assertNotIn(b"latest photo", response.data)
         response = self.client.get(self.url + "/collections")
         self.assertIn(b"maija has not created any collections yet.", response.data)
+
+    def test_empty_own_user_page_links_to_add_page(self):
+        response = self.client.get(self.url)
+        self.assertIn(b'You have not added any photos yet. <a href="/new_photo">Add a photo</a>',
+                      response.data)
+        response = self.client.get(self.url + "/collections")
+        self.assertIn(b'You have not created any collections yet. '
+                      b'<a href="/new_collection">Create a collection</a>', response.data)
 
     def test_statistics(self):
         first = self.add_photo()

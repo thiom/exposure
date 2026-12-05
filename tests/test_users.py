@@ -147,12 +147,14 @@ class TestLogin(BaseTestCase):
     def test_navigation_depends_on_login(self):
         response = self.client.get("/")
         self.assertIn(b"log in", response.data)
-        self.assertNotIn(b"my photos", response.data)
+        self.assertNotIn(b'href="/new_photo"', response.data)
 
         self.login("maija")
         response = self.client.get("/")
         self.assertIn(b"log out", response.data)
-        self.assertIn(b"my photos", response.data)
+        self.assertIn(b'<a href="/new_photo">add</a>', response.data)
+        self.assertNotIn(b"my photos", response.data)
+        self.assertNotIn(b"my collections", response.data)
 
     def test_sign_up_link_is_left_of_log_in(self):
         self.logout()
@@ -176,9 +178,8 @@ class TestLogin(BaseTestCase):
         right = data[data.index('class="nav-right"'):data.index("</nav>")]
         left = data[data.index('class="nav-left"'):data.index('class="nav-center"')]
         self.assertIn('href="/latest"', left)
-        self.assertNotIn('href="/my_photos"', left)
-        self.assertLess(right.index('href="/my_photos"'), right.index('href="/my_collections"'))
-        self.assertLess(right.index('href="/my_collections"'), right.index('href="/user/'))
+        self.assertLess(left.index('href="/latest"'), left.index('href="/new_photo"'))
+        self.assertNotIn('href="/new_photo"', right)
         self.assertLess(right.index('href="/user/'), right.index('href="/logout"'))
 
     def test_username_in_navigation_links_to_user_page(self):

@@ -215,7 +215,7 @@ class TestPhotoDetails(BaseTestCase):
 
     def test_details_are_not_shown_in_lists(self):
         self.add_photo(description="Lake", tags="lake", details=SONY)
-        for url in ["/latest", "/my_photos", "/search?query=lake", "/tag/1"]:
+        for url in ["/latest", "/user/1", "/search?query=lake", "/tag/1"]:
             response = self.client.get(url)
             self.assertEqual(response.status_code, 200, msg=url)
             self.assertNotIn(b"Sony a7 IV", response.data, msg=url)

@@ -98,14 +98,6 @@ def user_collection_count(user_id):
     sql = "SELECT COUNT(*) FROM collections WHERE user_id = ?"
     return db.query(sql, [user_id])[0][0]
 
-def get_user_collections(user_id):
-    sql = "SELECT " + LIST_COLUMNS + """
-             FROM collections, users
-             WHERE collections.user_id = users.id AND
-                   collections.user_id = ?
-             ORDER BY collections.date_time_added DESC, collections.id DESC"""
-    return db.query(sql, [user_id])
-
 def get_user_collections_page(user_id, page, page_size):
     sql = "SELECT " + LIST_COLUMNS + """
              FROM collections, users

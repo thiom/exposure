@@ -62,9 +62,10 @@ class TestCreateCollection(CollectionTestCase):
         self.assertIn(b"new collection", response.data)
         self.assertIn(b'name="title"', response.data)
         self.assertIn(b'name="add" value="' + str(photo_id).encode() + b'"', response.data)
-        self.assertIn(b'href="/my_collections" class="button">cancel', response.data)
+        self.assertIn(b'<button type="submit" name="cancel" value="1" formnovalidate>cancel',
+                      response.data)
         data = response.data
-        self.assertLess(data.index(b'name="save"'), data.index(b">cancel</a>"))
+        self.assertLess(data.index(b'name="save"'), data.index(b'name="cancel"'))
         self.assertLess(data.index(b'class="form-buttons"'), data.index(b'name="save"'))
         self.assertEqual(data.index(b'type="submit"'), data.index(b'type="submit" name="save"'))
         self.assertIn(b'formnovalidate class="add-plus"', data)
@@ -128,19 +129,46 @@ class TestCreateCollection(CollectionTestCase):
         collection_id = int(response.headers["Location"].split("/")[-1])
         self.assertEqual(self.collection_photo_ids(collection_id), [ids[1], ids[0]])
 
-    def test_new_collection_starts_empty(self):
+    def test_unfinished_new_collection_is_kept(self):
         photo_id = self.add_photo()
         self.client.get("/new_collection")
-        self.update_draft("Old", add=photo_id)
+        self.update_draft("Unfinished", add=photo_id)
+        self.client.get("/new_photo")
+        self.client.get("/new_collection")
+        self.assertEqual(self.draft()["photo_ids"], [photo_id])
+        self.assertEqual(self.draft()["title"], "Unfinished")
+
+    def test_new_collection_starts_empty_after_save(self):
+        photo_id = self.add_photo()
+        self.create_collection([photo_id])
         self.client.get("/new_collection")
         self.assertEqual(self.draft()["photo_ids"], [])
         self.assertEqual(self.draft()["title"], "")
 
+    def test_new_collection_replaces_edit_draft(self):
+        photo_id = self.add_photo()
+        collection_id = self.create_collection([photo_id])
+        self.client.get("/edit_collection/" + str(collection_id))
+        self.client.get("/new_collection")
+        self.assertIsNone(self.draft()["collection_id"])
+        self.assertEqual(self.draft()["photo_ids"], [])
+
+    def test_cancel_new_collection(self):
+        photo_id = self.add_photo()
+        self.client.get("/new_collection")
+        self.update_draft("Unfinished", add=photo_id)
+        response = self.update_draft("Unfinished", cancel="1")
+        self.assertEqual(response.headers["Location"], "/user/1/collections")
+        self.assertIsNone(self.draft())
+        self.assertEqual(self.collection_count(), 0)
+        self.client.get("/new_collection")
+        self.assertEqual(self.draft()["photo_ids"], [])
+
     def test_draft_without_session_redirects(self):
         response = self.client.get("/collection_draft")
-        self.assertEqual(response.headers["Location"], "/my_collections")
+        self.assertEqual(response.headers["Location"], "/new_collection")
         response = self.update_draft(save="1")
-        self.assertEqual(response.headers["Location"], "/my_collections")
+        self.assertEqual(response.headers["Location"], "/new_collection")
 
     def test_no_photos_message(self):
         self.client.get("/new_collection")
@@ -219,8 +247,11 @@ class TestCollectionValidation(CollectionTestCase):
         self.assertEqual(self.collection_count(), 50)
 
         response = self.client.get("/new_collection")
-        self.assertEqual(response.headers["Location"], "/my_collections")
-        self.assertIn(b"maximum of 50 collections", self.client.get("/my_collections").data)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"maximum of 50 collections", response.data)
+        self.assertIn(b'<a href="/new_collection" class="selected">collections</a>',
+                      response.data)
+        self.assertNotIn(b'name="title"', response.data)
 
     def test_limit_is_checked_when_saving(self):
         photo_id = self.add_photo()
@@ -229,7 +260,7 @@ class TestCollectionValidation(CollectionTestCase):
         self.update_draft("Last", add=photo_id)
         self.insert_collections(1, photo_id=photo_id)
         response = self.update_draft("Last", save="1")
-        self.assertEqual(response.headers["Location"], "/my_collections")
+        self.assertEqual(response.headers["Location"], "/new_collection")
         self.assertEqual(self.collection_count(), 50)
 
     def test_invalid_photo_id(self):
@@ -262,7 +293,7 @@ class TestCollectionAccess(CollectionTestCase):
 
     def test_requires_login(self):
         self.logout()
-        for url in ["/new_collection", "/collection_draft", "/my_collections",
+        for url in ["/new_collection", "/collection_draft",
                     "/edit_collection/1", "/remove_collection/1"]:
             self.assertEqual(self.client.get(url).status_code, 403, msg=url)
         response = self.client.post("/update_collection_draft",
@@ -316,9 +347,9 @@ class TestEditCollection(CollectionTestCase):
         response = self.client.get("/collection_draft")
         self.assertIn(b"edit collection", response.data)
         self.assertIn(b'value="Summer"', response.data)
-        cancel = 'href="/collection/' + str(collection_id) + '" class="button">cancel'
-        self.assertIn(cancel.encode(), response.data)
+        self.assertIn(b'name="cancel"', response.data)
         self.assertIn(b"delete collection", response.data)
+        self.assertNotIn(b'class="tabs add-tabs"', response.data)
 
         self.update_draft("Autumn", "Leaves", remove=first)
         self.update_draft("Autumn", "Leaves", add=third)
@@ -336,6 +367,9 @@ class TestEditCollection(CollectionTestCase):
         collection_id = self.create_collection([photo_id])
         self.client.get("/edit_collection/" + str(collection_id))
         self.update_draft("Changed", remove=photo_id)
+        response = self.update_draft("Changed", cancel="1")
+        self.assertEqual(response.headers["Location"], "/collection/" + str(collection_id))
+        self.assertIsNone(self.draft())
         self.assertEqual(self.collection_photo_ids(collection_id), [photo_id])
         self.client.get("/edit_collection/" + str(collection_id))
         self.assertEqual(self.draft()["photo_ids"], [photo_id])
@@ -359,7 +393,7 @@ class TestRemoveCollection(CollectionTestCase):
         self.assertIn(b"Are you sure", response.data)
 
         response = self.post(url, {"remove": "delete collection"})
-        self.assertEqual(response.headers["Location"], "/my_collections")
+        self.assertEqual(response.headers["Location"], "/user/1/collections")
         self.assertEqual(self.collection_count(), 0)
         self.assertEqual(self.query("SELECT COUNT(*) FROM collection_photos")[0][0], 0)
         self.assertEqual(self.query("SELECT COUNT(*) FROM photos")[0][0], 1)
@@ -430,76 +464,33 @@ class TestShowCollection(CollectionTestCase):
         self.assertIn(b"&lt;i&gt;y&lt;/i&gt;", response.data)
         self.assertNotIn(b"<b>x</b>", response.data)
 
-class TestMyCollections(CollectionTestCase):
-    def test_nav_link(self):
-        self.assertIn(b'href="/my_collections"', self.client.get("/").data)
-        self.logout()
-        self.assertNotIn(b'href="/my_collections"', self.client.get("/").data)
-
-    def test_empty(self):
-        response = self.client.get("/my_collections")
-        self.assertIn(b"not created any collections", response.data)
-        self.assertIn(b'href="/new_collection" class="add-new"', response.data)
-        self.assertIn(b'class="my-collections no-items"', response.data)
-        self.assertNotIn(b'class="collection-list', response.data)
-        self.assertNotIn(b"add new</a>", response.data)
-
-    def test_collection_count(self):
-        photo_id = self.add_photo()
-        self.create_collection([photo_id])
-        response = self.client.get("/my_collections")
-        self.assertIn(b'<p class="item-count">1 collection</p>', response.data)
-        self.create_collection([photo_id])
-        self.logout()
-        self.register("uolevi")
-        self.create_collection([self.add_photo()])
-        self.logout()
-        self.login("maija")
-        response = self.client.get("/my_collections")
-        self.assertIn(b'<p class="item-count">2 collections</p>', response.data)
-
-    def test_no_count_without_collections(self):
-        response = self.client.get("/my_collections")
-        self.assertNotIn(b"item-count", response.data)
-
+class TestUserCollections(CollectionTestCase):
     def test_single_collection_is_centered(self):
-        photo_id = self.add_photo()
-        self.create_collection([photo_id])
-        response = self.client.get("/my_collections")
-        self.assertIn(b'class="my-collections single"', response.data)
+        self.create_collection([self.add_photo()])
+        response = self.client.get("/user/1/collections")
         self.assertIn(b'class="collection-list single"', response.data)
 
     def test_two_columns(self):
         photo_id = self.add_photo()
         self.create_collection([photo_id], title="One")
         self.create_collection([photo_id], title="Two")
-        response = self.client.get("/my_collections")
-        self.assertIn(b'class="my-collections"', response.data)
+        response = self.client.get("/user/1/collections")
         self.assertIn(b'class="collection-list"', response.data)
 
     def test_card_contents(self):
         first = self.add_photo()
         second = self.add_photo()
         collection_id = self.create_collection([second, first])
-        response = self.client.get("/my_collections")
+        response = self.client.get("/user/1/collections")
         self.assertIn(b'href="/collection/' + str(collection_id).encode() + b'"', response.data)
         self.assertIn(b'src="/image/' + str(second).encode() + b'"', response.data)
         self.assertNotIn(b'src="/image/' + str(first).encode() + b'"', response.data)
         date = self.query("SELECT date_time_added FROM collections")[0][0][:10]
         self.assertIn(date.encode(), response.data)
         self.assertNotIn(b"by maija", response.data)
-        data = response.data
+        data = response.data[response.data.index(b'class="collection-list'):]
         self.assertLess(data.index(b"Summer"), data.index(b"Lakes and forests"))
         self.assertLess(data.index(b"Lakes and forests"), data.index(date.encode()))
-
-    def test_shows_only_own_collections(self):
-        self.create_collection([self.add_photo()], title="Mine")
-        self.logout()
-        self.register("uolevi")
-        self.create_collection([self.add_photo()], title="Theirs")
-        response = self.client.get("/my_collections")
-        self.assertIn(b"Theirs", response.data)
-        self.assertNotIn(b"Mine", response.data)
 
 class TestLatestCollections(CollectionTestCase):
     def test_tabs(self):
@@ -510,11 +501,6 @@ class TestLatestCollections(CollectionTestCase):
         response = self.client.get("/collections")
         self.assertIn(b'<a href="/latest">photos</a>', response.data)
         self.assertIn(b'<a href="/collections" class="selected">collections</a>', response.data)
-
-    def test_no_add_button(self):
-        self.create_collection([self.add_photo()])
-        response = self.client.get("/collections")
-        self.assertNotIn(b'class="add-new"', response.data)
 
     def test_shows_collections_of_all_users(self):
         self.create_collection([self.add_photo()], title="Mine")

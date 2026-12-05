@@ -40,7 +40,7 @@ class TestComments(BaseTestCase):
 
     def test_comments_are_not_shown_in_lists(self):
         self.comment("Hidden in lists")
-        for url in ["/latest", "/my_photos", "/search?query=photo"]:
+        for url in ["/latest", "/user/1", "/search?query=photo"]:
             self.assertNotIn(b"Hidden in lists", self.client.get(url).data, msg=url)
 
     def test_comment_length(self):

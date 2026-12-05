@@ -158,7 +158,7 @@ Indeksit:
 
 | Indeksi | Käyttö |
 | --- | --- |
-| `idx_user_photos` (`photos.user_id`) | my photos, kuvamäärän raja |
+| `idx_user_photos` (`photos.user_id`) | käyttäjäsivun kuvat, kuvamäärän raja |
 | `idx_photos_added` (`photos.date_time_added`) | latest-näkymä |
 | `idx_tag_photos` (`photo_tags.tag_id`) | tagin kuvat |
 | `idx_photo_classes` (`photo_classes.photo_id`) | kuvan luokittelut |
@@ -166,7 +166,7 @@ Indeksit:
 | `idx_user_comments` (`comments.user_id`) | käyttäjäsivun kirjoitettujen kommenttien määrä |
 | `idx_collection_photos` (`collection_photos.collection_id`) | kokoelman kuvat ja kansikuva |
 | `idx_photo_collections` (`collection_photos.photo_id`) | kuvan poisto |
-| `idx_user_collections` (`collections.user_id`) | my collections, kokoelmamäärän raja |
+| `idx_user_collections` (`collections.user_id`) | käyttäjäsivun kokoelmat, kokoelmamäärän raja |
 | `idx_collections_added` (`collections.date_time_added`) | latest-kokoelmat |
 
 **Migraatioita ei ole.** Tietokanta luodaan komennolla
@@ -196,9 +196,7 @@ käyttäjän (muuten 403, olematon kohde 404).
 | `/collection/<id>` | GET | – | Kokoelman katselu |
 | `/user/<id>`, `/user/<id>/<page>` | GET | – | Käyttäjäsivu: tilastot ja käyttäjän kuvat, 20 sivulla |
 | `/user/<id>/collections`, `/user/<id>/collections/<page>` | GET | – | Käyttäjäsivu: tilastot ja käyttäjän kokoelmat, 20 sivulla |
-| `/my_photos` | GET | login | Omat kuvat |
-| `/my_collections` | GET | login | Omat kokoelmat |
-| `/new_photo` | GET | login | Kuvan lisäyslomake. Jos 500 kuvan raja on täynnä, ohjataan `/my_photos`:iin |
+| `/new_photo` | GET | login | Add-sivun `photos`-välilehti: kuvan lisäyslomake. Jos 500 kuvan raja on täynnä, lomakkeen tilalla on ilmoitus |
 | `/create_photo` | POST | login, CSRF | Tallentaa kuvan ja ohjaa tagisivulle `/tags/<id>` |
 | `/edit_photo/<id>` | GET | login, oma | Muokkausnäkymä |
 | `/update_photo` | POST | login, CSRF, oma | Tallentaa kuvauksen, tiedot ja luokittelut |
@@ -206,10 +204,10 @@ käyttäjän (muuten 403, olematon kohde 404).
 | `/add_tag`, `/remove_tag` | POST | login, CSRF, oma | Lisää tai poistaa kuvan tagin |
 | `/remove_photo/<id>` | GET / POST | login, oma (+ CSRF) | Vahvistussivu / poisto |
 | `/create_comment` | POST | login, CSRF | Lisää kommentin kenen tahansa kuvaan |
-| `/new_collection` | GET | login | Aloittaa uuden kokoelman luonnoksen ja ohjaa `/collection_draft`:iin |
+| `/new_collection` | GET | login | Add-sivun `collections`-välilehti: aloittaa uuden kokoelman luonnoksen (tai jatkaa keskeneräistä) ja ohjaa `/collection_draft`:iin. Jos 50 kokoelman raja on täynnä, näytetään ilmoitus |
 | `/edit_collection/<id>` | GET | login, oma | Lataa kokoelman luonnokseksi ja ohjaa `/collection_draft`:iin |
 | `/collection_draft` | GET | login | Kokoelman luonti- ja muokkauslomake |
-| `/update_collection_draft` | POST | login, CSRF | Lisää, poistaa tai siirtää luonnoksen kuvan tai tallentaa kokoelman |
+| `/update_collection_draft` | POST | login, CSRF | Lisää, poistaa tai siirtää luonnoksen kuvan, tallentaa kokoelman tai hylkää luonnoksen (`cancel`) |
 | `/remove_collection/<id>` | GET / POST | login, oma (+ CSRF) | Vahvistussivu / poisto |
 | `/register` | GET | – | Rekisteröintilomake |
 | `/create` | POST | – | Luo käyttäjän, kirjaa sisään ja ohjaa `/`:hen |
@@ -272,8 +270,25 @@ uudelleen.
   ja kokoelman sivun alareunassa. Latest-kokoelmien kortissa nimi on
   tavallista tekstiä, koska koko kortti on jo linkki kokoelmaan, eikä
   linkkejä voi sijoittaa sisäkkäin.
-* `my photos`- ja `my collections` -sivut säilyvät omien kohteiden
-  hallintanäkyminä (lisäys ja muokkaus).
+* Omalla käyttäjäsivulla tyhjän listan tekstissä on linkki add-sivulle
+  (`Add a photo`, `Create a collection`).
+* Kuvan poiston jälkeen palataan omalle käyttäjäsivulle ja kokoelman poiston
+  jälkeen sen `collections`-välilehdelle.
+
+### Add-sivu (`/new_photo`, `/new_collection`)
+
+* Yläpalkin vasemman reunan `add` (`latest`-linkin oikealla puolella) avaa
+  add-sivun, jossa on välilehdet `photos` (kuvan lisäyslomake) ja
+  `collections` (uuden kokoelman lomake). Erillisiä my photos- ja my
+  collections -sivuja ei ole, sillä oma käyttäjäsivu listaa omat kuvat ja
+  kokoelmat.
+* Välilehdet ovat sivun vasemmassa yläreunassa kuten latest-sivulla, joten ne
+  pysyvät paikallaan, vaikka lomakkeiden leveydet eroavat.
+* Välilehdet ovat tavallisia reittejä eivätkä yksi `/add`-reitti, koska
+  kokoelmalomake perustuu istunnossa olevaan luonnokseen (ks. luku 11).
+  Olemassa olevan kokoelman muokkauksessa välilehtiä ei näytetä.
+* Jos kuvien tai kokoelmien enimmäismäärä on täynnä, välilehdellä on lomakkeen
+  sijaan ilmoitus (`add_limit.html`).
 
 ## 8. Kuvat
 
@@ -431,9 +446,13 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
   vasta tallennettaessa, joten sinne ei synny keskeneräisiä tai kuvattomia
   kokoelmia. Luonnos on pieni (enintään 50 numeroa ja kaksi lyhyttä tekstiä),
   joten se mahtuu evästeeseen.
-* `/new_collection` ja `/edit_collection/<id>` aloittavat aina uuden luonnoksen.
-  Keskeneräistä luonnosta ei jatketa vahingossa, ja `cancel` on pelkkä linkki
-  takaisin (my collections tai kokoelman sivu).
+* `/edit_collection/<id>` aloittaa aina uuden luonnoksen. `/new_collection`
+  jatkaa keskeneräistä uutta kokoelmaa, jotta se ei katoa, kun add-sivun
+  välilehteä vaihdetaan. Muokkausluonnos korvataan uudella.
+* `cancel` on lomakkeen painike (`name="cancel"`, `formnovalidate`), joka
+  hylkää luonnoksen ja palaa kokoelman sivulle tai uuden kokoelman kohdalla
+  käyttäjäsivun `collections`-välilehdelle. Linkki ei riittäisi, koska
+  luonnos on poistettava istunnosta.
 * Lisäyksen, poiston ja siirron jälkeen ohjataan kohtaan `#selected`, jotta
   sivu ei hyppää alkuun.
 * Muokkaus tallentaa otsikon ja kuvauksen ja kirjoittaa kokoelman kuvat
@@ -467,9 +486,9 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
 ## 13. Käyttöliittymä
 
 * **Yläpalkki** (`layout.html`, lohkot `nav_left` ja `nav_right`): vasemmalla
-  `latest`, keskellä `exposure` (etusivulle) ja oikealla kirjautuneelle
-  `my photos`, `my collections`, oma käyttäjänimi (linkki omalle
-  käyttäjäsivulle) ja `log out`, kirjautumattomalle `sign up`
+  `latest` ja kirjautuneelle sen oikealla puolella `add` (add-sivulle),
+  keskellä `exposure` (etusivulle) ja oikealla kirjautuneelle oma
+  käyttäjänimi (linkki omalle käyttäjäsivulle) ja `log out`, kirjautumattomalle `sign up`
   (rekisteröitymissivulle) ja `log in`. Oikean reunan viimeinen linkki on
   aina `log in` tai `log out`, joten se pysyy samassa kohdassa.
   Kirjautumis- ja rekisteröintisivuilla on vain `exposure`.
@@ -484,19 +503,10 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
   17 rem:n palstassa.
 * **Kokoelmalistat:** kaksi saraketta, ja jos kokoelmia on vain yksi, se on
   keskellä. Kansikuvat rajataan suhteeseen 3:2 (`object-fit: cover`), jotta
-  rivit ovat tasaisia. Kortissa on otsikko, kuvaus ja my collections
-  -sivulla päiväys, latest-sivulla `by <username>`.
-* **Plus-painikkeet:** my photos- ja my collections -sivujen lisäyspainike sekä
-  kokoelmalomakkeen kuvan lisäyspainike ovat CSS:llä piirrettyjä ohuita
-  plus-merkkejä (`::before`/`::after`). Sivujen plus on yläpalkin `latest`-linkin
-  kohdalla ja ensimmäisen kuvan yläreunan tasalla. Sen koko on kuudesosa
-  kokoelmakuvan korkeudesta, ja se lasketaan container query -yksiköillä
-  (`cqw`). Lista kapenee tarvittaessa, jottei plus osu kuvien päälle.
-* **Määrä:** my photos- ja my collections -sivuilla on oikeassa reunassa
-  omien kuvien tai kokoelmien määrä (`2 photos`, `1 collection`). Se on plussan
-  peilikuvana: yläreuna plussan tasalla ja yhtä kaukana oikeasta reunasta kuin
-  plus on vasemmasta. Lista kapenee tarvittaessa myös tekstin vuoksi
-  (`--count-space`). Tyhjällä sivulla määrää ei näytetä.
+  rivit ovat tasaisia. Kortissa on otsikko, kuvaus ja käyttäjäsivulla
+  päiväys, latest-sivulla `by <username>`.
+* **Plus-painikkeet:** kokoelmalomakkeen kuvan lisäyspainike on CSS:llä
+  piirretty ohut plus-merkki (`::before`/`::after`).
 * **Kokoelman sivu:** otsikko, kuvaus (enintään puoleen väliin kuvien
   leveydestä) ja omistajan `edit` ovat kuvien vasemman reunan tasalla, ja
   päiväys on viimeisen kuvan alla oikeassa reunassa.
@@ -526,7 +536,7 @@ Ilman skriptiä: `python3 -m unittest`.
 | Tiedosto | Kattaa |
 | --- | --- |
 | `test_users.py` | Rekisteröinti ja sen virheet, syötteiden säilyminen virhetilanteissa, kirjautuminen, uloskirjautuminen, yläpalkin linkit ja niiden järjestys |
-| `test_photos.py` | Kuvan lisäys (pääte, koko, JPEG-tunniste, kuvaus, 500 kuvan raja, oikea testikuva), kuvadatan palautus, näyttö, muokkaus, poisto, omistajuus, CSRF, latest-sivutus, my photos, sen plus-painike ja kuvien määrä, back-painike ja sen osoitteen rajaus |
+| `test_photos.py` | Kuvan lisäys (pääte, koko, JPEG-tunniste, kuvaus, 500 kuvan raja, oikea testikuva), kuvadatan palautus, näyttö, muokkaus, poisto, omistajuus, CSRF, latest-sivutus, add-sivun kuvarajan ilmoitus, back-painike ja sen osoitteen rajaus |
 | `test_details.py` | Kameratietojen jäsennys ja rajat, virheilmoitukset, näyttömuotoilu (mm, f/, 1/x s), lisäys ja muokkaus, näkyvyys vain kuvan sivulla, kurssiohjeen testiarvot |
 | `test_classes.py` | Luokittelut tietokannassa ja lomakkeissa, lisäys ja muokkaus, valinnaisuus, toistot, epäkelvot arvot, omistajuus, näyttö kuvan sivulla, poisto kuvan mukana |
 | `test_tags.py` | Normalisointi, pilkkulista, sama nimi = sama tagi, sumea haku, lisäys ja poisto, 20 tagin raja, käyttämättömien tagien poisto, tagisivu |
@@ -534,8 +544,9 @@ Ilman skriptiä: `python3 -m unittest`.
 | `test_comments.py` | Kommentointi omiin ja muiden kuviin, järjestys, pituus, 100 kommentin raja, kirjautumis- ja CSRF-vaatimus, escapointi, paluuosoitteet, poisto kuvan mukana |
 | `test_security.py` | Materiaalin osan 8 tietoturvaongelmat: CSRF-token vaaditaan kaikilla POST-reiteillä (puuttuva, väärä ja toisen istunnon token) ja on jokaisessa POST-lomakkeessa, SQL-injektioyritykset hauissa, tallennettavissa teksteissä ja kirjautumisessa, XSS-yritykset kuvauksessa, kommentissa, käyttäjänimessä ja hakusanassa, ei `safe`-filtteriä sivupohjissa, kuvan `Content-Type` |
 | `test_user_page.py` | Käyttäjäsivu: liittymispäivä, tilastot, luokittelujen jakauma, vain käyttäjän omat kohteet, sivutus, 404, linkit käyttäjäsivulle, escapointi |
+| `test_add_page.py` | Add-sivu: yläpalkin `add`-linkki, välilehdet, kirjautumisvaatimus, poistetut my photos- ja my collections -sivut |
 | `test_errors.py` | Virhesivut (403 kirjautuneena ja ilman, 404, 405, 413) |
-| `test_collections.py` | Luonti, luonnos (lisäys, poisto, järjestys, tekstin säilyminen), validointi ja rajat, pääsynhallinta, muokkaus, poisto, tyhjäksi jäävän kokoelman poisto, katselu, my collections, latest-kokoelmat, sivutus ja haku |
+| `test_collections.py` | Luonti, luonnos (lisäys, poisto, järjestys, tekstin säilyminen), validointi ja rajat, pääsynhallinta, muokkaus, poisto, tyhjäksi jäävän kokoelman poisto, katselu, keskeneräisen luonnoksen säilyminen ja hylkäys (`cancel`), kokoelmarajan ilmoitus, käyttäjäsivun kokoelmakortit, latest-kokoelmat, sivutus ja haku |
 
 * `tests/base.py`:n `BaseTestCase` luo jokaiselle testille väliaikaisen
   tietokannan `schema.sql`:stä ja vaihtaa `config.database`n osoittamaan
@@ -561,9 +572,9 @@ painikkeita. Rakenne on sama kuin bibtexgen-projektissa.
 | --- | --- |
 | `resource.robot` | Yhteiset muuttujat ja avainsanat: selaimen avaus, tietokannan nollaus, rekisteröinti, kirjautuminen, kuvan lisäys |
 | `login.robot` | Rekisteröinti, varattu tunnus, eri salasanat, siirtyminen rekisteröintisivulta kirjautumissivulle, väärä salasana (syötteet säilyvät kentissä), kirjautuminen ja uloskirjautuminen |
-| `photos.robot` | Kuvan lisäys tietoineen ja tageineen, kuvauksen muokkaus, kuvan poisto, haku ja back-painike, my photos -sivun plus-painikkeen ja kuvien määrän sijainti |
+| `photos.robot` | Kuvan lisäys tietoineen ja tageineen, kuvauksen muokkaus, kuvan poisto, haku ja back-painike, luokittelut, käyttäjäsivu, add-sivun välilehdet |
 | `comments.robot` | Toisen käyttäjän kuvan kommentointi, kirjautumattoman käyttäjän `log in to comment` |
-| `collections.robot` | Kokoelman luonti plus-painikkeilla, luonti ilman kuvia, järjestyksen ja otsikon muutos, näkyminen latest-sivulla ja haussa, kokoelman poisto |
+| `collections.robot` | Kokoelman luonti add-sivulta plus-painikkeilla, keskeneräisen luonnoksen säilyminen välilehteä vaihdettaessa ja `cancel`, luonti ilman kuvia, järjestyksen ja otsikon muutos, näkyminen latest-sivulla ja haussa, kokoelman poisto |
 
 * **Testipalvelin** `story_tests/server.py` käynnistää sovelluksen omalla
   tietokannallaan `robot_test.db`. Se lisää reitin `/reset_db`, joka luo
@@ -575,9 +586,8 @@ painikkeita. Rakenne on sama kuin bibtexgen-projektissa.
   (11 kt). Kansio `test_photos/` ei ole versionhallinnassa, joten CI
   tarvitsee oman kuvan.
 * Ulkoasun sijainteja tarkistetaan elementtien rajauslaatikoilla
-  (`Get BoundingBox`). Esimerkiksi my photos -sivulla tarkistetaan, että plus
-  on `latest`-linkin ja ensimmäisen kuvan yläreunan linjassa eikä osu kuvan
-  päälle.
+  (`Get BoundingBox`). Esimerkiksi kirjautumissivulla tarkistetaan, että
+  `log in`- ja `register`-painikkeet ovat yhtä leveitä.
 * Browser-kirjasto käyttää Node.js:ää. Paketti
   `robotframework-browser-batteries` tuo oman Node.js-ympäristönsä, joten
   testit eivät riipu koneelle asennetun Node.js:n versiosta.
@@ -668,5 +678,5 @@ Keskeiset valinnat koottuna. Yksityiskohdat ovat viitatuissa luvuissa.
 **Ulkoasu**
 
 * Fonttina on Helvetica-tyyppinen järjestelmäfontti (luku 13).
-* Lisäyspainikkeet ovat plus-merkkejä, joiden koko määräytyy kuvien koosta
-  (luku 13).
+* Kuvien ja kokoelmien lisäys on yhdellä add-sivulla välilehtinä, ja oma
+  käyttäjäsivu korvaa my photos- ja my collections -sivut (luku 7).
