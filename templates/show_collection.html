@@ -15,5 +15,5 @@
 
 {% include "photo_list.html" %}
 
-<p class="collection-footer">{{ collection.date_time_added | show_date }}</p>
+<p class="collection-footer">by <a href="/user/{{ collection.user_id }}">{{ collection.username }}</a> · {{ collection.date_time_added | show_date }}</p>
 {% endblock %}

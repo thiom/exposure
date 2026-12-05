@@ -25,7 +25,7 @@
   <dd>{{ values | join(", ") }}</dd>
   {% endfor %}
   <dt>by</dt>
-  <dd>{{ photo.username }}</dd>
+  <dd><a href="/user/{{ photo.user_id }}">{{ photo.username }}</a></dd>
   <dt>added</dt>
   <dd>{{ photo.date_time_added }}</dd>
 </dl>

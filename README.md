@@ -33,6 +33,9 @@ muita samankaltaisia kuvia
   - kuvaus
   - mahdollisesti myös kuvien sekaan liitettäviä tekstiosuuksia (tämä vielä epävarma)
 * Käyttäjä näkee omat kuvansa sekä kuvakokoelmansa
+* Jokaisella käyttäjällä on käyttäjäsivu, joka näyttää tilastoja (mm. kuvien,
+kokoelmien ja kommenttien määrät sekä luokittelujen jakauman) ja käyttäjän
+kuvat ja kokoelmat
 * Käyttäjä pystyy etsimään muiden käyttäjien kuvia tagien tai kuvausten perusteella
 * Käyttäjä pystyy etsimään muiden käyttäjien kokoelmia otsikon tai kuvausten perusteella
 

@@ -4,8 +4,8 @@ import sqlite3
 import urllib.parse
 
 from flask import Flask
-from werkzeug.exceptions import HTTPException
 from flask import abort, flash, make_response, redirect, render_template, request, session
+from werkzeug.exceptions import HTTPException
 
 import classes
 import config
@@ -160,6 +160,48 @@ def latest_collections(page=1):
     return render_template("collections.html", query=query, page=page,
                            page_count=page_count, page_url="/collections/",
                            suffix=suffix, collections=results)
+
+@app.route("/user/<int:user_id>")
+@app.route("/user/<int:user_id>/<int:page>")
+def show_user(user_id, page=1):
+    user = users.get_user(user_id)
+    if not user:
+        abort(404)
+
+    statistics = users.get_statistics(user_id)
+    page_count = get_page_count(statistics["photo_count"])
+    page_url = "/user/" + str(user_id) + "/"
+    if page < 1:
+        return redirect(page_url + "1")
+    if page > page_count:
+        return redirect(page_url + str(page_count))
+
+    user_photos = photos.get_user_photos_page(user_id, page, PAGE_SIZE)
+    return render_template("user.html", user=user, statistics=statistics,
+                           class_counts=users.get_class_counts(user_id), selected="photos",
+                           page=page, page_count=page_count, page_url=page_url, suffix="",
+                           photos=user_photos)
+
+@app.route("/user/<int:user_id>/collections")
+@app.route("/user/<int:user_id>/collections/<int:page>")
+def show_user_collections(user_id, page=1):
+    user = users.get_user(user_id)
+    if not user:
+        abort(404)
+
+    statistics = users.get_statistics(user_id)
+    page_count = get_page_count(statistics["collection_count"])
+    page_url = "/user/" + str(user_id) + "/collections/"
+    if page < 1:
+        return redirect(page_url + "1")
+    if page > page_count:
+        return redirect(page_url + str(page_count))
+
+    user_collections = photo_collections.get_user_collections_page(user_id, page, PAGE_SIZE)
+    return render_template("user.html", user=user, statistics=statistics,
+                           class_counts=users.get_class_counts(user_id), selected="collections",
+                           page=page, page_count=page_count, page_url=page_url, suffix="",
+                           collections=user_collections)
 
 @app.route("/my_photos")
 def my_photos():

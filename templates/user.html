@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ user.username }}{% endblock %}
+
+{% block content %}
+<header class="user-header">
+  <h1>{{ user.username }}</h1>
+  <dl class="details user-statistics">
+    {% if user.created_at %}
+    <dt>member since</dt>
+    <dd>{{ user.created_at | show_date }}</dd>
+    {% endif %}
+    <dt>photos</dt>
+    <dd>{{ statistics.photo_count }}</dd>
+    <dt>collections</dt>
+    <dd>{{ statistics.collection_count }}</dd>
+    <dt>comments received</dt>
+    <dd>{{ statistics.comments_received }}</dd>
+    <dt>comments written</dt>
+    <dd>{{ statistics.comments_written }}</dd>
+    {% if statistics.latest_photo %}
+    <dt>latest photo</dt>
+    <dd>{{ statistics.latest_photo | show_date }}</dd>
+    {% endif %}
+    {% for title, counts in class_counts.items() %}
+    <dt>{{ title }}</dt>
+    <dd>{% for row in counts %}{{ row.value }} ({{ row.photo_count }}){% if not loop.last %}, {% endif %}{% endfor %}</dd>
+    {% endfor %}
+  </dl>
+  <nav class="tabs">
+    <a href="/user/{{ user.id }}"{% if selected == "photos" %} class="selected"{% endif %}>photos</a>
+    <a href="/user/{{ user.id }}/collections"{% if selected == "collections" %} class="selected"{% endif %}>collections</a>
+  </nav>
+</header>
+
+{% if selected == "photos" %}
+{% if photos %}
+{% include "photo_list.html" %}
+{% include "pagination.html" %}
+{% else %}
+<p class="empty user-empty">{{ user.username }} has not added any photos yet.</p>
+{% endif %}
+{% else %}
+{% if collections %}
+{% include "collection_list.html" %}
+{% include "pagination.html" %}
+{% else %}
+<p class="empty user-empty">{{ user.username }} has not created any collections yet.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

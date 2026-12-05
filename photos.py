@@ -114,6 +114,16 @@ def get_user_photos(user_id):
              ORDER BY date_time_added DESC, id DESC"""
     return db.query(sql, [user_id])
 
+def get_user_photos_page(user_id, page, page_size):
+    sql = """SELECT id, description
+             FROM photos
+             WHERE user_id = ?
+             ORDER BY date_time_added DESC, id DESC
+             LIMIT ? OFFSET ?"""
+    limit = page_size
+    offset = page_size * (page - 1)
+    return db.query(sql, [user_id, limit, offset])
+
 def update_photo(photo_id, description, details, class_ids):
     sql = """UPDATE photos SET description = ?,
                                camera = ?,
@@ -132,7 +142,7 @@ def add_comment(photo_id, user_id, content):
     db.execute(sql, [photo_id, user_id, content])
 
 def get_comments(photo_id):
-    sql = """SELECT comments.content, comments.sent_at, users.username
+    sql = """SELECT comments.content, comments.sent_at, users.id user_id, users.username
              FROM comments, users
              WHERE comments.user_id = users.id AND
                    comments.photo_id = ?

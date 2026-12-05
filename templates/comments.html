@@ -2,7 +2,7 @@
   <h2>comments</h2>
   {% for comment in comments %}
   <div class="comment">
-    <p class="comment-meta">{{ comment.username }} · {{ comment.sent_at }}</p>
+    <p class="comment-meta"><a href="/user/{{ comment.user_id }}">{{ comment.username }}</a> · {{ comment.sent_at }}</p>
     <p class="comment-content">{{ comment.content }}</p>
   </div>
   {% else %}

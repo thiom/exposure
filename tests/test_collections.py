@@ -404,7 +404,8 @@ class TestShowCollection(CollectionTestCase):
         self.assertLess(response.data.index(b'src="/image/' + str(second).encode()),
                         response.data.index(b'src="/image/' + str(first).encode()))
         date = self.query("SELECT date_time_added FROM collections")[0][0][:10]
-        self.assertIn(b'class="collection-footer">' + date.encode(), response.data)
+        self.assertIn(b'class="collection-footer">by <a href="/user/1">maija</a> \xc2\xb7 '
+                      + date.encode(), response.data)
         self.assertIn(b"/edit_collection/" + str(collection_id).encode(), response.data)
 
     def test_photos_link_back_to_collection(self):

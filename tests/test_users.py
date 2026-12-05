@@ -178,4 +178,17 @@ class TestLogin(BaseTestCase):
         self.assertIn('href="/latest"', left)
         self.assertNotIn('href="/my_photos"', left)
         self.assertLess(right.index('href="/my_photos"'), right.index('href="/my_collections"'))
-        self.assertLess(right.index('href="/my_collections"'), right.index('href="/logout"'))
+        self.assertLess(right.index('href="/my_collections"'), right.index('href="/user/'))
+        self.assertLess(right.index('href="/user/'), right.index('href="/logout"'))
+
+    def test_username_in_navigation_links_to_user_page(self):
+        self.login("maija")
+        user_id = self.query("SELECT id FROM users WHERE username = 'maija'")[0][0]
+        data = self.client.get("/").data.decode()
+        right = data[data.index('class="nav-right"'):data.index("</nav>")]
+        self.assertIn('href="/user/' + str(user_id) + '"', right)
+        self.assertIn(">maija</a>", right)
+
+        self.logout()
+        data = self.client.get("/").data.decode()
+        self.assertNotIn('href="/user/', data)

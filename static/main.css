@@ -504,6 +504,32 @@ input[type="submit"].login-button,
   font-size: 0.85rem;
 }
 
+/* user page: same width as .photo-list so the text lines up with the photos */
+
+.user-header {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2rem var(--edge) 0 var(--edge);
+}
+
+.user-header h1 {
+  font-size: 1.4rem;
+  margin-bottom: 1.25rem;
+}
+
+.user-header .user-statistics {
+  margin-bottom: 2rem;
+}
+
+.user-header .tabs {
+  margin-bottom: 0;
+}
+
+.user-empty {
+  max-width: 60rem;
+  margin: 0 auto;
+}
+
 /* collection form */
 
 .collection-form {

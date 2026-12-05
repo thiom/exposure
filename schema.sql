@@ -1,7 +1,8 @@
 CREATE TABLE users (
     id INTEGER PRIMARY KEY,
     username TEXT UNIQUE,
-    password_hash TEXT
+    password_hash TEXT,
+    created_at TEXT
 );
 
 CREATE TABLE photos (
@@ -86,6 +87,7 @@ CREATE INDEX idx_photos_added ON photos (date_time_added);
 CREATE INDEX idx_tag_photos ON photo_tags (tag_id);
 CREATE INDEX idx_photo_classes ON photo_classes (photo_id);
 CREATE INDEX idx_photo_comments ON comments (photo_id);
+CREATE INDEX idx_user_comments ON comments (user_id);
 CREATE INDEX idx_collection_photos ON collection_photos (collection_id);
 CREATE INDEX idx_photo_collections ON collection_photos (photo_id);
 CREATE INDEX idx_user_collections ON collections (user_id);

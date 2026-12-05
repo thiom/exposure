@@ -8,7 +8,9 @@ Asennus- ja käynnistysohjeet ovat repositorion juuren `README.md`:ssä.
 Exposure on Flask-sovellus valokuvien jakamiseen. Käyttäjä lisää kuviaan
 (JPEG), liittää niihin kuvauksen, kamera- ja objektiivitiedot, luokittelut
 (genre, medium, color) sekä tageja ja kokoaa niistä kokoelmia. Kuvia ja kokoelmia voi selata ja hakea ilman
-kirjautumista. Kirjautunut käyttäjä voi myös kommentoida kenen tahansa kuvia.
+kirjautumista. Jokaisella käyttäjällä on käyttäjäsivu, jolla näkyvät hänen
+tilastonsa, kuvansa ja kokoelmansa. Kirjautunut käyttäjä voi myös kommentoida
+kenen tahansa kuvia.
 
 ## 2. Tekniikka
 
@@ -37,7 +39,7 @@ Koodin rakenne ja nimeäminen noudattavat kurssin esimerkkisovellusta
 app.py                  reitit, istunto, lomakkeiden käsittely, Jinja-suodattimet
 config.py               istuntojen avain ja tietokantatiedoston polku
 db.py                   tietokantayhteys: execute(), query(), last_insert_id()
-users.py                käyttäjien luonti ja kirjautumisen tarkistus
+users.py                käyttäjien luonti, kirjautumisen tarkistus ja käyttäjäsivun tilastot
 photos.py               kuvat, kuvien tiedot (kamera ym.), kommentit, kuvahaku
 tags.py                 tagien normalisointi, lisäys, poisto ja sumea haku
 classes.py              kuvien luokittelut (genre, medium, color)
@@ -101,7 +103,7 @@ standardikirjaston `collections`-moduulin, ja silloin Flask lakkaisi toimimasta.
 `schema.sql` (lyhennettynä):
 
 ```sql
-CREATE TABLE users (id, username TEXT UNIQUE, password_hash TEXT);
+CREATE TABLE users (id, username TEXT UNIQUE, password_hash TEXT, created_at TEXT);
 CREATE TABLE photos (id, user_id REFERENCES users, image BLOB, description TEXT,
                      camera TEXT, lens TEXT, focal_length REAL, aperture REAL,
                      shutter_speed REAL, date_time_added TEXT);
@@ -161,6 +163,7 @@ Indeksit:
 | `idx_tag_photos` (`photo_tags.tag_id`) | tagin kuvat |
 | `idx_photo_classes` (`photo_classes.photo_id`) | kuvan luokittelut |
 | `idx_photo_comments` (`comments.photo_id`) | kuvan kommentit |
+| `idx_user_comments` (`comments.user_id`) | käyttäjäsivun kirjoitettujen kommenttien määrä |
 | `idx_collection_photos` (`collection_photos.collection_id`) | kokoelman kuvat ja kansikuva |
 | `idx_photo_collections` (`collection_photos.photo_id`) | kuvan poisto |
 | `idx_user_collections` (`collections.user_id`) | my collections, kokoelmamäärän raja |
@@ -170,8 +173,9 @@ Indeksit:
 `sqlite3 database.db < schema.sql`. Jos skeema muuttuu, vanha tietokanta on
 joko luotava uudelleen (data häviää) tai päivitettävä käsin `ALTER TABLE`
 -lauseilla. Esimerkiksi vaiheessa 3 lisättiin `collections.date_time_added` ja
-kolme indeksiä, ja luokittelujen myötä taulut `classes` ja `photo_classes`
-vaihtoehtoineen. Testit eivät huomaa vanhaa tietokantaa, koska ne luovat aina
+kolme indeksiä, luokittelujen myötä taulut `classes` ja `photo_classes`
+vaihtoehtoineen ja käyttäjäsivujen myötä `users.created_at` ja indeksi
+`idx_user_comments`. Testit eivät huomaa vanhaa tietokantaa, koska ne luovat aina
 uuden tietokannan `schema.sql`:stä.
 
 ## 6. Reitit
@@ -190,6 +194,8 @@ käyttäjän (muuten 403, olematon kohde 404).
 | `/image/<id>` | GET | – | Kuvadata (`image/jpeg`) |
 | `/tag/<id>` | GET | – | Kuvat, joissa on tagi |
 | `/collection/<id>` | GET | – | Kokoelman katselu |
+| `/user/<id>`, `/user/<id>/<page>` | GET | – | Käyttäjäsivu: tilastot ja käyttäjän kuvat, 20 sivulla |
+| `/user/<id>/collections`, `/user/<id>/collections/<page>` | GET | – | Käyttäjäsivu: tilastot ja käyttäjän kokoelmat, 20 sivulla |
 | `/my_photos` | GET | login | Omat kuvat |
 | `/my_collections` | GET | login | Omat kokoelmat |
 | `/new_photo` | GET | login | Kuvan lisäyslomake. Jos 500 kuvan raja on täynnä, ohjataan `/my_photos`:iin |
@@ -249,6 +255,25 @@ uudelleen.
   rekisteröintilomakkeissa tunnistetta ei ole, koska istuntoa ei vielä ole.
 * **Uloskirjautuminen** on tavallinen linkki (`GET /logout`), kuten
   esimerkkisovelluksessa.
+
+### Käyttäjäsivu (`/user/<id>`)
+
+* Käyttäjäsivu näkyy kaikille ilman kirjautumista. Olematon käyttäjä antaa 404.
+* Tilastot (`users.get_statistics`) haetaan yhdellä kyselyllä
+  alikyselyinä: liittymispäivä (`users.created_at`), kuvien ja kokoelmien
+  määrä, käyttäjän kuviin saatujen kommenttien määrä, käyttäjän kirjoittamien
+  kommenttien määrä ja viimeisimmän kuvan päivämäärä.
+* Luokittelujen jakauma (`users.get_class_counts`) lasketaan SQL:llä
+  (`GROUP BY classes.id`), esim. `genre: landscape (5), street (2)`.
+  Näytetään vain vaihtoehdot, joita käyttäjän kuvissa on.
+* Sivun alaosassa ovat välilehdet `photos` ja `collections`, ja kumpikin
+  lista on sivutettu kuten latest-näkymä.
+* Käyttäjänimi on linkki käyttäjäsivulle kuvan tiedoissa (`by`), kommenteissa
+  ja kokoelman sivun alareunassa. Latest-kokoelmien kortissa nimi on
+  tavallista tekstiä, koska koko kortti on jo linkki kokoelmaan, eikä
+  linkkejä voi sijoittaa sisäkkäin.
+* `my photos`- ja `my collections` -sivut säilyvät omien kohteiden
+  hallintanäkyminä (lisäys ja muokkaus).
 
 ## 8. Kuvat
 
@@ -443,7 +468,8 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
 
 * **Yläpalkki** (`layout.html`, lohkot `nav_left` ja `nav_right`): vasemmalla
   `latest`, keskellä `exposure` (etusivulle) ja oikealla kirjautuneelle
-  `my photos`, `my collections` ja `log out`, kirjautumattomalle `sign up`
+  `my photos`, `my collections`, oma käyttäjänimi (linkki omalle
+  käyttäjäsivulle) ja `log out`, kirjautumattomalle `sign up`
   (rekisteröitymissivulle) ja `log in`. Oikean reunan viimeinen linkki on
   aina `log in` tai `log out`, joten se pysyy samassa kohdassa.
   Kirjautumis- ja rekisteröintisivuilla on vain `exposure`.
@@ -507,6 +533,7 @@ Ilman skriptiä: `python3 -m unittest`.
 | `test_search.py` | Etusivun hakulomake, haku kuvauksesta ja tageista, usean tagin kautta osuva kuva näkyy kerran, haku ilman kirjautumista, tyhjä ja tulokseton haku, SQL-erikoismerkit hakusanassa |
 | `test_comments.py` | Kommentointi omiin ja muiden kuviin, järjestys, pituus, 100 kommentin raja, kirjautumis- ja CSRF-vaatimus, escapointi, paluuosoitteet, poisto kuvan mukana |
 | `test_security.py` | Materiaalin osan 8 tietoturvaongelmat: CSRF-token vaaditaan kaikilla POST-reiteillä (puuttuva, väärä ja toisen istunnon token) ja on jokaisessa POST-lomakkeessa, SQL-injektioyritykset hauissa, tallennettavissa teksteissä ja kirjautumisessa, XSS-yritykset kuvauksessa, kommentissa, käyttäjänimessä ja hakusanassa, ei `safe`-filtteriä sivupohjissa, kuvan `Content-Type` |
+| `test_user_page.py` | Käyttäjäsivu: liittymispäivä, tilastot, luokittelujen jakauma, vain käyttäjän omat kohteet, sivutus, 404, linkit käyttäjäsivulle, escapointi |
 | `test_errors.py` | Virhesivut (403 kirjautuneena ja ilman, 404, 405, 413) |
 | `test_collections.py` | Luonti, luonnos (lisäys, poisto, järjestys, tekstin säilyminen), validointi ja rajat, pääsynhallinta, muokkaus, poisto, tyhjäksi jäävän kokoelman poisto, katselu, my collections, latest-kokoelmat, sivutus ja haku |
 

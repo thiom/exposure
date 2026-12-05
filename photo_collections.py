@@ -106,6 +106,17 @@ def get_user_collections(user_id):
              ORDER BY collections.date_time_added DESC, collections.id DESC"""
     return db.query(sql, [user_id])
 
+def get_user_collections_page(user_id, page, page_size):
+    sql = "SELECT " + LIST_COLUMNS + """
+             FROM collections, users
+             WHERE collections.user_id = users.id AND
+                   collections.user_id = ?
+             ORDER BY collections.date_time_added DESC, collections.id DESC
+             LIMIT ? OFFSET ?"""
+    limit = page_size
+    offset = page_size * (page - 1)
+    return db.query(sql, [user_id, limit, offset])
+
 def find_count(query):
     sql = """SELECT COUNT(*)
              FROM collections

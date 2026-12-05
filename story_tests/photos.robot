@@ -103,3 +103,21 @@ Plus button on my photos is in line with latest and opens the add page
     Should Be True  ${plus}[x] + ${plus}[width] < ${photo}[x]
     Click  .add-new
     Get Url  ==  ${HOME_URL}/new_photo
+
+User page shows statistics and photos of the user
+    Add Photo  Lake at dawn
+    Click  text=done
+    Click  .details >> text=maija
+    Get Url  matches  ${HOME_URL}/user/\\d+$
+    Get Text  h1  ==  maija
+    Get Text  .user-statistics  *=  member since
+    Get Text  .user-statistics  *=  photos
+    Get Element Count  .photo-list img  ==  1
+    Click  .tabs >> text=collections
+    Get Text  .empty  *=  maija has not created any collections yet.
+
+Username in the top bar opens the own user page
+    Go To  ${HOME_URL}/
+    Click  .nav-right >> text=maija
+    Get Url  matches  ${HOME_URL}/user/\\d+$
+    Get Text  h1  ==  maija
