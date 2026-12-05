@@ -550,6 +550,7 @@ def create():
         return render_template("register.html", filled=filled)
 
     start_session(user_id, username)
+    flash("Account created, welcome " + username + "!")
     return redirect("/")
 
 @app.route("/login", methods=["GET", "POST"])

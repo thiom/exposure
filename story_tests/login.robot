@@ -8,6 +8,7 @@ Test Setup       Reset Application
 User can register
     Submit Registration  maija  ${PASSWORD}  ${PASSWORD}
     Get Url  ==  ${HOME_URL}/
+    Get Text  .flash  *=  Account created, welcome maija!
     User Should Be Logged In
 
 Registering fails with a username that is in use

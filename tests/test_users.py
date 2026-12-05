@@ -10,6 +10,11 @@ class TestRegister(BaseTestCase):
             self.assertIn("user_id", session)
             self.assertIn("csrf_token", session)
 
+    def test_register_shows_success_message(self):
+        response = self.register("maija")
+        response = self.client.get(response.headers["Location"])
+        self.assertIn(b"Account created, welcome maija!", response.data)
+
     def test_password_is_stored_as_hash(self):
         self.register("maija")
         password_hash = self.query("SELECT password_hash FROM users")[0][0]
