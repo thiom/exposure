@@ -4,6 +4,7 @@ import sqlite3
 import urllib.parse
 
 from flask import Flask
+from werkzeug.exceptions import HTTPException
 from flask import abort, flash, make_response, redirect, render_template, request, session
 
 import config
@@ -75,6 +76,19 @@ def parse_id(value):
         return int(value)
     except ValueError:
         abort(403)
+
+ERROR_MESSAGES = {
+    400: "The request was not valid.",
+    403: "You are not allowed to do this.",
+    404: "The page or item you are looking for does not exist.",
+    405: "This page cannot be used this way.",
+    413: "The upload is too large (max " + str(MAX_IMAGE_SIZE // (1024 * 1024)) + " MB).",
+}
+
+@app.errorhandler(HTTPException)
+def show_error(error):
+    message = ERROR_MESSAGES.get(error.code, "Something went wrong.")
+    return render_template("error.html", code=error.code, message=message), error.code
 
 @app.template_filter()
 def show_date(date_time):
@@ -358,8 +372,11 @@ def create_photo():
         abort(403)
 
     description = request.form["description"]
-    if not description.strip() or len(description) > 200:
+    if len(description) > 200:
         abort(403)
+    if not description.strip():
+        flash("The description cannot be empty")
+        return redirect("/new_photo")
 
     try:
         details = photos.parse_details(request.form)
@@ -411,8 +428,11 @@ def update_photo():
     get_own_photo(photo_id)
 
     description = request.form["description"]
-    if not description.strip() or len(description) > 200:
+    if len(description) > 200:
         abort(403)
+    if not description.strip():
+        flash("The description cannot be empty")
+        return redirect("/edit_photo/" + str(photo_id))
 
     try:
         details = photos.parse_details(request.form)
@@ -434,13 +454,17 @@ def create_comment():
         abort(404)
 
     content = request.form["content"]
-    if not content.strip() or len(content) > 200:
+    if len(content) > 200:
         abort(403)
 
     url = request.form.get("redirect", "")
     if url != "/edit_photo/" + str(photo_id):
         back = get_back_url(request.form.get("back", ""))
         url = "/photo/" + str(photo_id) + "?back=" + urllib.parse.quote(back)
+
+    if not content.strip():
+        flash("The comment cannot be empty")
+        return redirect(url + "#comments")
 
     if photos.comment_count(photo_id) >= photos.MAX_COMMENTS_PER_PHOTO:
         flash("This photo already has the maximum of "

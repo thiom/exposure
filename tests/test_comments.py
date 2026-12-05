@@ -44,13 +44,29 @@ class TestComments(BaseTestCase):
             self.assertNotIn(b"Hidden in lists", self.client.get(url).data, msg=url)
 
     def test_comment_length(self):
-        self.assertEqual(self.comment("").status_code, 403)
-        self.assertEqual(self.comment("   ").status_code, 403)
         self.assertEqual(self.comment("a" * 201).status_code, 403)
         self.assertEqual(self.comment_count(), 0)
         self.assertEqual(self.comment("a").status_code, 302)
         self.assertEqual(self.comment("a" * 200).status_code, 302)
         self.assertEqual(self.comment_count(), 2)
+
+    def test_empty_comment_shows_message(self):
+        for content in ["", "   ", " \n\t "]:
+            response = self.comment(content, back="/latest")
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.headers["Location"],
+                             self.url + "?back=/latest#comments")
+            response = self.client.get(response.headers["Location"])
+            self.assertIn(b"The comment cannot be empty", response.data)
+        self.assertEqual(self.comment_count(), 0)
+
+    def test_empty_comment_on_edit_page_returns_to_edit_page(self):
+        edit_url = "/edit_photo/" + str(self.photo_id)
+        response = self.comment("   ", redirect=edit_url)
+        self.assertEqual(response.headers["Location"], edit_url + "#comments")
+        response = self.client.get(response.headers["Location"])
+        self.assertIn(b"The comment cannot be empty", response.data)
+        self.assertEqual(self.comment_count(), 0)
 
     def test_comment_is_escaped(self):
         self.comment("<script>alert(1)</script>")

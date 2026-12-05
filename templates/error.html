@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+
+{% block title %}Error {{ code }}{% endblock %}
+
+{% block content %}
+<div class="narrow error-page">
+  <h1>error {{ code }}</h1>
+  <p class="error-message">{{ message }}</p>
+  {% if code == 403 and not session.user_id %}
+  <p>You may need to log in first.</p>
+  <p><a href="/login" class="button">log in</a> <a href="/" class="button">front page</a></p>
+  {% else %}
+  <p><a href="/" class="button">front page</a></p>
+  {% endif %}
+</div>
+{% endblock %}

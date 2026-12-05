@@ -17,6 +17,15 @@ User can comment on another user's photo
     Get Text  .comment-meta  *=  uolevi
     Get Text  .comment-content  ==  Beautiful light
 
+Empty comment shows a message
+    Submit Registration  maija  ${PASSWORD}  ${PASSWORD}
+    ${photo_id}=  Add Photo
+    Go To  ${HOME_URL}/photo/${photo_id}
+    Fill Text  id=content  ${SPACE}${SPACE}${SPACE}
+    Click  input[value="comment"]
+    Get Text  .flash  *=  The comment cannot be empty
+    Get Element Count  .comment  ==  0
+
 Logged out user is asked to log in to comment
     Submit Registration  maija  ${PASSWORD}  ${PASSWORD}
     ${photo_id}=  Add Photo

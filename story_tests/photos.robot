@@ -39,7 +39,8 @@ User can delete a photo
     Get Url  ==  ${HOME_URL}/my_photos
     Get Text  .empty  *=  You have not added any photos yet
     Go To  ${HOME_URL}/photo/${photo_id}
-    Get Text  h1  *=  Not Found
+    Get Text  h1  ==  error 404
+    Get Text  .error-message  *=  does not exist
 
 Search finds a photo and back returns to the results
     Add Photo  Foggy harbour  tags=sea

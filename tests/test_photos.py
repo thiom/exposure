@@ -58,11 +58,17 @@ class TestAddPhoto(BaseTestCase):
         self.assertEqual(app_module.MAX_IMAGE_SIZE, 50 * 1024 * 1024)
 
     def test_description_length(self):
-        self.assertEqual(self.upload_photo(description="").status_code, 403)
-        self.assertEqual(self.upload_photo(description="   ").status_code, 403)
         self.assertEqual(self.upload_photo(description="a" * 201).status_code, 403)
         self.assertEqual(self.upload_photo(description="a").status_code, 302)
         self.assertEqual(self.upload_photo(description="a" * 200).status_code, 302)
+
+    def test_empty_description_shows_message(self):
+        for description in ["", "   "]:
+            response = self.upload_photo(description=description)
+            self.assertEqual(response.headers["Location"], "/new_photo")
+            response = self.client.get("/new_photo")
+            self.assertIn(b"The description cannot be empty", response.data)
+        self.assertEqual(self.query("SELECT COUNT(*) FROM photos")[0][0], 0)
 
     def test_requires_csrf_token(self):
         self.assertEqual(self.upload_photo(csrf_token="wrong").status_code, 403)
@@ -154,8 +160,16 @@ class TestEditPhoto(BaseTestCase):
         self.assertEqual(self.query("SELECT description FROM photos")[0][0], "New")
 
     def test_update_validates_description(self):
-        self.assertEqual(self.update("").status_code, 403)
         self.assertEqual(self.update("a" * 201).status_code, 403)
+        self.assertEqual(self.query("SELECT description FROM photos")[0][0], "Old")
+
+    def test_update_with_empty_description_shows_message(self):
+        edit_url = "/edit_photo/" + str(self.photo_id)
+        for description in ["", "   "]:
+            response = self.update(description)
+            self.assertEqual(response.headers["Location"], edit_url)
+            response = self.client.get(edit_url)
+            self.assertIn(b"The description cannot be empty", response.data)
         self.assertEqual(self.query("SELECT description FROM photos")[0][0], "Old")
 
     def test_other_user_cannot_edit(self):
