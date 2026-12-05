@@ -235,3 +235,6 @@ $ pylint *.py tests story_tests
 Asetukset ovat tiedostossa `.pylintrc`. Pylintin oletussäännöistä on poistettu käytöstä vain
 tietoiset tyylivalinnat (esimerkiksi docstring-kommenttien puuttuminen), ja jokaiselle on
 perustelu tiedostossa.
+
+[Pylint-raportti](pylint-report.md) näyttää Pylintin palautteen oletusasetuksilla ja perustelee,
+miksi ilmoituksia ei ole korjattu.

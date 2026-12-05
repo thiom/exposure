@@ -638,7 +638,9 @@ tietoisiksi tyylivalinnoiksi:
 Lisäksi reittien sallittua haarojen, `return`-lauseiden ja parametrien määrää
 on nostettu hieman (15, 8 ja 6), koska lomakereitit tarkistavat useita kenttiä.
 Rivin enimmäispituus on oletuksen mukainen 100 merkkiä. Koodi saa nykyisillä
-asetuksilla arvosanan 10/10.
+asetuksilla arvosanan 10/10. Juuren `pylint-report.md` näyttää Pylintin palautteen
+oletusasetuksilla (`pylint --rcfile=/dev/null *.py`, 8.54/10) ja perustelee
+jokaisen ilmoituksen.
 
 ### GitHub Actions
 
