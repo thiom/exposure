@@ -22,12 +22,12 @@ class TestUserPage(BaseTestCase):
         return self.post("/update_collection_draft", {"title": title, "description": "",
                                                       "save": "save"})
 
-    def test_created_at_is_stored(self):
-        created_at = self.query("SELECT created_at FROM users")[0][0]
-        self.assertIsNotNone(created_at)
+    def test_date_time_added_is_stored(self):
+        date_time_added = self.query("SELECT date_time_added FROM users")[0][0]
+        self.assertIsNotNone(date_time_added)
         response = self.client.get(self.url)
         self.assertIn(b"member since", response.data)
-        self.assertIn(created_at[:10].encode(), response.data)
+        self.assertIn(date_time_added[:10].encode(), response.data)
 
     def test_user_page_without_login(self):
         self.add_photo(description="Foggy morning")
@@ -56,7 +56,7 @@ class TestUserPage(BaseTestCase):
         self.assertIn(b'You have not added any photos yet. <a href="/new_photo">Add a photo</a>',
                       response.data)
         response = self.client.get(self.url + "/collections")
-        self.assertIn(b'You have not created any collections yet. '
+        self.assertIn(b"You have not created any collections yet. "
                       b'<a href="/new_collection">Create a collection</a>', response.data)
 
     def test_statistics(self):

@@ -3,13 +3,13 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import db
 
 def get_user(user_id):
-    sql = "SELECT id, username, created_at FROM users WHERE id = ?"
+    sql = "SELECT id, username, date_time_added FROM users WHERE id = ?"
     result = db.query(sql, [user_id])
     return result[0] if result else None
 
 def create_user(username, password):
     password_hash = generate_password_hash(password)
-    sql = """INSERT INTO users (username, password_hash, created_at)
+    sql = """INSERT INTO users (username, password_hash, date_time_added)
              VALUES (?, ?, datetime('now'))"""
     db.execute(sql, [username, password_hash])
     return db.last_insert_id()

@@ -2,7 +2,7 @@ CREATE TABLE users (
     id INTEGER PRIMARY KEY,
     username TEXT UNIQUE,
     password_hash TEXT,
-    created_at TEXT
+    date_time_added TEXT
 );
 
 CREATE TABLE photos (

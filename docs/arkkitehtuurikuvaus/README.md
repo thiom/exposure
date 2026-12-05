@@ -104,7 +104,7 @@ standardikirjaston `collections`-moduulin, ja silloin Flask lakkaisi toimimasta.
 `schema.sql` (lyhennettynä):
 
 ```sql
-CREATE TABLE users (id, username TEXT UNIQUE, password_hash TEXT, created_at TEXT);
+CREATE TABLE users (id, username TEXT UNIQUE, password_hash TEXT, date_time_added TEXT);
 CREATE TABLE photos (id, user_id REFERENCES users, image BLOB, description TEXT,
                      camera TEXT, lens TEXT, focal_length REAL, aperture REAL,
                      shutter_speed REAL, date_time_added TEXT);
@@ -180,8 +180,10 @@ indeksien ansiosta noin 1,5 sekunnista millisekuntiin.
 joko luotava uudelleen (data häviää) tai päivitettävä käsin `ALTER TABLE`
 -lauseilla. Esimerkiksi vaiheessa 3 lisättiin `collections.date_time_added` ja
 kolme indeksiä, luokittelujen myötä taulut `classes` ja `photo_classes`
-vaihtoehtoineen ja käyttäjäsivujen myötä `users.created_at` ja indeksi
-`idx_user_comments`. Testit eivät huomaa vanhaa tietokantaa, koska ne luovat aina
+vaihtoehtoineen ja käyttäjäsivujen myötä `users.date_time_added` ja indeksi
+`idx_user_comments`. Sarake oli aluksi nimeltään `created_at`, ja se
+nimettiin uudelleen muiden aikasarakkeiden mukaiseksi (`ALTER TABLE users
+RENAME COLUMN created_at TO date_time_added`). Testit eivät huomaa vanhaa tietokantaa, koska ne luovat aina
 uuden tietokannan `schema.sql`:stä.
 
 ## 6. Reitit
@@ -264,7 +266,7 @@ uudelleen.
 
 * Käyttäjäsivu näkyy kaikille ilman kirjautumista. Olematon käyttäjä antaa 404.
 * Tilastot (`users.get_statistics`) haetaan yhdellä kyselyllä
-  alikyselyinä: liittymispäivä (`users.created_at`), kuvien ja kokoelmien
+  alikyselyinä: liittymispäivä (`users.date_time_added`), kuvien ja kokoelmien
   määrä, käyttäjän kuviin saatujen kommenttien määrä, käyttäjän kirjoittamien
   kommenttien määrä ja viimeisimmän kuvan päivämäärä.
 * Luokittelujen jakauma (`users.get_class_counts`) lasketaan SQL:llä

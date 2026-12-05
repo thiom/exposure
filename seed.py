@@ -44,8 +44,9 @@ IMAGE = base64.b64decode(
     "noK8+3tRval7JF+0Z//Z"
 )
 
-def time_ago(minutes):
-    return "datetime('now', '-" + str(minutes) + " minutes')"
+def minutes_ago(minutes):
+    # a modifier for SQLite's datetime function, given as an SQL parameter
+    return "-" + str(minutes) + " minutes"
 
 def main():
     database = sys.argv[1] if len(sys.argv) > 1 else "database.db"
@@ -61,7 +62,7 @@ def main():
 
     password_hash = generate_password_hash(PASSWORD)
     for i in range(1, USER_COUNT + 1):
-        con.execute("""INSERT INTO users (username, password_hash, created_at)
+        con.execute("""INSERT INTO users (username, password_hash, date_time_added)
                        VALUES (?, ?, datetime('now', '-1 year'))""",
                     ["user" + str(i), password_hash])
 
@@ -74,10 +75,10 @@ def main():
         con.execute("""INSERT INTO photos (user_id, image, description, camera,
                                            focal_length, aperture, shutter_speed,
                                            date_time_added)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, """ + time_ago(PHOTO_COUNT - i) + ")",
+                       VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now', ?))""",
                     [user_id, IMAGE, "photo " + str(i), "camera " + str(user_id % 50),
                      random.choice([24, 35, 50, 85]), random.choice([1.8, 2.8, 5.6, 8]),
-                     random.choice([60, 125, 250, 1000])])
+                     random.choice([60, 125, 250, 1000]), minutes_ago(PHOTO_COUNT - i)])
         for tag_id in random.sample(range(1, TAG_COUNT + 1), TAGS_PER_PHOTO):
             con.execute("INSERT INTO photo_tags (photo_id, tag_id) VALUES (?, ?)",
                         [i, tag_id])
@@ -100,8 +101,9 @@ def main():
         user_id = random.choice(owners)
         photo_ids = user_photos[user_id]
         con.execute("""INSERT INTO collections (user_id, title, description, date_time_added)
-                       VALUES (?, ?, ?, """ + time_ago(COLLECTION_COUNT - i) + ")",
-                    [user_id, "collection " + str(i), "description " + str(i)])
+                       VALUES (?, ?, ?, datetime('now', ?))""",
+                    [user_id, "collection " + str(i), "description " + str(i),
+                     minutes_ago(COLLECTION_COUNT - i)])
         collection_id = con.execute("SELECT last_insert_rowid()").fetchone()[0]
         count = min(PHOTOS_PER_COLLECTION, len(photo_ids))
         for position, photo_id in enumerate(random.sample(photo_ids, count)):

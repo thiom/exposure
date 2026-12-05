@@ -6,9 +6,9 @@
 <header class="user-header">
   <h1>{{ user.username }}</h1>
   <dl class="details user-statistics">
-    {% if user.created_at %}
+    {% if user.date_time_added %}
     <dt>member since</dt>
-    <dd>{{ user.created_at | show_date }}</dd>
+    <dd>{{ user.date_time_added | show_date }}</dd>
     {% endif %}
     <dt>photos</dt>
     <dd>{{ statistics.photo_count }}</dd>
