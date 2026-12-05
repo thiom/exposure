@@ -87,6 +87,74 @@ $ flask run --port 5001
 
 Sovellus on nyt käytettävissä osoitteessa http://127.0.0.1:5001.
 
+## Suuri tietomäärä
+
+Sovellusta on testattu suurella tietomäärällä skriptin `seed.py` avulla. Skripti
+täyttää tyhjän tietokannan seuraavasti:
+
+| Taulu | Rivejä |
+| --- | --- |
+| `users` | 1 000 |
+| `photos` | 100 000 (sama 18 × 12 px kuva, noin 800 tavua) |
+| `comments` | 1 000 000 |
+| `tags` / `photo_tags` | 1 000 / 300 000 |
+| `photo_classes` | 200 000 |
+| `collections` / `collection_photos` | 10 000 / 100 000 |
+
+Tietokannan koko on noin 164 Mt, ja skriptin ajo kestää muutaman sekunnin.
+Kaikkien käyttäjien (`user1`–`user1000`) salasana on `secret-password`.
+
+Skriptiä ei kannata ajaa omaan tietokantaan, koska se vaatii tyhjän
+tietokannan. Siirrä oma tietokanta talteen ja luo uusi:
+
+```
+$ mv database.db database.db.backup
+$ sqlite3 database.db < schema.sql
+$ python3 seed.py
+$ ./run.sh
+```
+
+### Tulokset
+
+Sivujen latausajat mitattiin Flaskin testiasiakkaalla. Jokainen sivu ladattiin
+viisi kertaa, ja taulukossa on mediaani. Mittaus tehtiin MacBook Prolla (Apple
+M1 Pro, Python 3.12, SQLite 3.54) `seed.py`:n luomalla tietokannalla kahdesti:
+ensin ilman `schema.sql`:n indeksejä (`CREATE INDEX` -rivit poistettuina) ja
+sitten indeksien kanssa. Mittauskoodi ei ole repositoriossa.
+
+| Sivu | Ilman indeksejä | Indeksien kanssa |
+| --- | --- | --- |
+| `/latest` (uusimmat kuvat, sivu 1) | 0,060 s | 0,001 s |
+| `/latest/2500` (viimeinen sivu) | 0,111 s | 0,002 s |
+| `/photo/50000` (kuva ja sen kommentit) | 0,041 s | 0,001 s |
+| `/user/1` (käyttäjäsivu: tilastot ja kuvat) | 1,466 s | 0,001 s |
+| `/user/1/collections` | 1,423 s | 0,001 s |
+| `/tag/1` (tagin kuvat) | 0,021 s | 0,001 s |
+| `/collections` (uusimmat kokoelmat) | 0,029 s | 0,001 s |
+| `/search?query=photo 12345` (kuvahaku) | 0,226 s | 0,263 s |
+
+* **Käyttäjäsivu** oli ilman indeksejä selvästi hitain. Sen tilastot laskevat
+  käyttäjän kuviin saadut ja käyttäjän kirjoittamat kommentit. Ilman indeksejä
+  kumpikin käy läpi kaikki miljoona kommenttia, ja saatujen kommenttien laskenta
+  hakee lisäksi jokaisen kommentin kuvan. Indeksit `idx_user_photos`,
+  `idx_photo_comments` ja `idx_user_comments` lyhensivät ajan noin
+  1,5 sekunnista millisekuntiin.
+* **Latest-sivut** järjestävät kuvat lisäysajan mukaan. Ilman indeksiä SQLite
+  järjestää kaikki 100 000 kuvaa jokaisella latauksella. Indeksi
+  `idx_photos_added` antaa kuvat valmiiksi järjestyksessä, joten sivu luetaan
+  suoraan indeksistä.
+* **Kuvan sivu** hakee kuvan kommentit, mikä vaatii ilman indeksiä
+  `idx_photo_comments` koko kommenttitaulun läpikäynnin.
+* **Kuvahaku** ei nopeutunut, koska se etsii hakusanaa mistä kohtaa tahansa
+  kuvausta ja tagia (`LIKE '%sana%'`), eikä tavallinen indeksi auta siihen.
+  Haku käy aina läpi kaikki kuvat ja tagit, mutta 100 000 kuvalla se kestää
+  silti alle 0,3 sekuntia. Hakutulokset sivutetaan, joten sivulle haetaan
+  enintään 20 kuvaa.
+
+Taulujen `UNIQUE`-rajoitteet (esim. `photo_tags (photo_id, tag_id)`) luovat
+SQLitessa automaattisesti oman indeksinsä, joten ne olivat käytössä myös
+mittauksessa ilman indeksejä.
+
 ## Testien suorittaminen
 
 ### Kaikki testit yhdellä komennolla

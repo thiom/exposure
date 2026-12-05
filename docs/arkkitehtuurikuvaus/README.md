@@ -45,6 +45,7 @@ tags.py                 tagien normalisointi, lisäys, poisto ja sumea haku
 classes.py              kuvien luokittelut (genre, medium, color)
 photo_collections.py    kokoelmat ja niiden kuvat, kokoelmahaku
 schema.sql              tietokannan taulut, indeksit ja luokittelujen vaihtoehdot
+seed.py                 suuren testidatan luonti tehokkuuden mittaamiseen
 .pylintrc               pylintin asetukset
 .github/workflows/ci.yaml  GitHub Actions: testit ja pylint
 templates/              Jinja-sivupohjat (ks. luku 13)
@@ -168,6 +169,11 @@ Indeksit:
 | `idx_photo_collections` (`collection_photos.photo_id`) | kuvan poisto |
 | `idx_user_collections` (`collections.user_id`) | käyttäjäsivun kokoelmat, kokoelmamäärän raja |
 | `idx_collections_added` (`collections.date_time_added`) | latest-kokoelmat |
+
+Indeksien vaikutus on mitattu `seed.py`:n luomalla suurella tietokannalla
+(100 000 kuvaa, miljoona kommenttia). Tulokset ovat juuren `README.md`:n
+luvussa *Suuri tietomäärä*. Esimerkiksi käyttäjäsivun lataus nopeutui
+indeksien ansiosta noin 1,5 sekunnista millisekuntiin.
 
 **Migraatioita ei ole.** Tietokanta luodaan komennolla
 `sqlite3 database.db < schema.sql`. Jos skeema muuttuu, vanha tietokanta on
