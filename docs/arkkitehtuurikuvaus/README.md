@@ -6,8 +6,8 @@ Asennus- ja käynnistysohjeet ovat repositorion juuren `README.md`:ssä.
 ## 1. Yleiskuva
 
 Exposure on Flask-sovellus valokuvien jakamiseen. Käyttäjä lisää kuviaan
-(JPEG), liittää niihin kuvauksen, kamera- ja objektiivitiedot sekä tageja ja
-kokoaa niistä kokoelmia. Kuvia ja kokoelmia voi selata ja hakea ilman
+(JPEG), liittää niihin kuvauksen, kamera- ja objektiivitiedot, luokittelut
+(genre, medium, color) sekä tageja ja kokoaa niistä kokoelmia. Kuvia ja kokoelmia voi selata ja hakea ilman
 kirjautumista. Kirjautunut käyttäjä voi myös kommentoida kenen tahansa kuvia.
 
 ## 2. Tekniikka
@@ -40,8 +40,9 @@ db.py                   tietokantayhteys: execute(), query(), last_insert_id()
 users.py                käyttäjien luonti ja kirjautumisen tarkistus
 photos.py               kuvat, kuvien tiedot (kamera ym.), kommentit, kuvahaku
 tags.py                 tagien normalisointi, lisäys, poisto ja sumea haku
+classes.py              kuvien luokittelut (genre, medium, color)
 photo_collections.py    kokoelmat ja niiden kuvat, kokoelmahaku
-schema.sql              tietokannan taulut ja indeksit
+schema.sql              tietokannan taulut, indeksit ja luokittelujen vaihtoehdot
 .pylintrc               pylintin asetukset
 .github/workflows/ci.yaml  GitHub Actions: testit ja pylint
 templates/              Jinja-sivupohjat (ks. luku 13)
@@ -55,7 +56,7 @@ test_photos/            testikuvat käsin kokeilua varten (ei versionhallinnassa
 ```
 
 Kerrokset: `app.py` käsittelee HTTP:n, istunnon ja lomakkeet. Moduulit
-`users.py`, `photos.py`, `tags.py` ja `photo_collections.py` sisältävät SQL:n ja
+`users.py`, `photos.py`, `tags.py`, `classes.py` ja `photo_collections.py` sisältävät SQL:n ja
 kutsuvat `db.py`:tä. Reiteissä ei ole SQL:ää. Validointi on enimmäkseen
 reiteissä kuten esimerkkisovelluksessa. Kuvan tietojen jäsennys on kuitenkin
 `photos.py`:ssä (`parse_details`) ja tagien `tags.py`:ssä (`normalize_title`,
@@ -107,6 +108,9 @@ CREATE TABLE photos (id, user_id REFERENCES users, image BLOB, description TEXT,
 CREATE TABLE tags (id, title TEXT UNIQUE);
 CREATE TABLE photo_tags (id, photo_id REFERENCES photos, tag_id REFERENCES tags,
                          UNIQUE (photo_id, tag_id));
+CREATE TABLE classes (id, title TEXT, value TEXT, UNIQUE (title, value));
+CREATE TABLE photo_classes (id, photo_id REFERENCES photos, class_id REFERENCES classes,
+                            UNIQUE (photo_id, class_id));
 CREATE TABLE comments (id, photo_id REFERENCES photos, user_id REFERENCES users,
                        content TEXT, sent_at TEXT);
 CREATE TABLE collections (id, user_id REFERENCES users, title TEXT,
@@ -127,6 +131,10 @@ Kaikkien taulujen `id` on `INTEGER PRIMARY KEY`.
   liitostaululla `photo_tags`. `tags.title` on `UNIQUE`, joten samanniminen tagi
   on tietokannassa vain kerran, ja kaikki sitä käyttävät kuvat viittaavat
   samaan riviin.
+* **Luokittelut** ovat taulussa `classes`, jonka rivit (esim. `genre` /
+  `landscape`) lisätään `schema.sql`:n `INSERT`-lauseilla. Käyttäjä ei voi luoda
+  uusia vaihtoehtoja, vaan valitsee niistä. Kuvan valinnat ovat liitostaulussa
+  `photo_classes` (ks. luku 8).
 * **Kokoelmat** liitetään kuviin liitostaululla `collection_photos`. Sarake
   `position` säilyttää kuvien järjestyksen. Sama kuva voi olla useassa
   kokoelmassa, mutta samassa kokoelmassa vain kerran.
@@ -141,7 +149,7 @@ Kaikkien taulujen `id` on `INTEGER PRIMARY KEY`.
   `db.py` asettaa jokaiselle yhteydelle `PRAGMA foreign_keys = ON`.
 * **Poistot tehdään käsin** oikeassa järjestyksessä eikä `ON DELETE CASCADE`
   -määreillä. Kun kuva poistetaan, `photos.remove_photo()` poistaa ensin sen
-  tagiliitokset, kommentit ja kokoelmaliitokset, sitten kuvan, ja lopuksi
+  tagiliitokset, luokittelut, kommentit ja kokoelmaliitokset, sitten kuvan, ja lopuksi
   käyttämättömät tagit ja tyhjiksi jääneet kokoelmat (ks. luvut 9 ja 11).
 
 Indeksit:
@@ -151,6 +159,7 @@ Indeksit:
 | `idx_user_photos` (`photos.user_id`) | my photos, kuvamäärän raja |
 | `idx_photos_added` (`photos.date_time_added`) | latest-näkymä |
 | `idx_tag_photos` (`photo_tags.tag_id`) | tagin kuvat |
+| `idx_photo_classes` (`photo_classes.photo_id`) | kuvan luokittelut |
 | `idx_photo_comments` (`comments.photo_id`) | kuvan kommentit |
 | `idx_collection_photos` (`collection_photos.collection_id`) | kokoelman kuvat ja kansikuva |
 | `idx_photo_collections` (`collection_photos.photo_id`) | kuvan poisto |
@@ -161,7 +170,8 @@ Indeksit:
 `sqlite3 database.db < schema.sql`. Jos skeema muuttuu, vanha tietokanta on
 joko luotava uudelleen (data häviää) tai päivitettävä käsin `ALTER TABLE`
 -lauseilla. Esimerkiksi vaiheessa 3 lisättiin `collections.date_time_added` ja
-kolme indeksiä. Testit eivät huomaa vanhaa tietokantaa, koska ne luovat aina
+kolme indeksiä, ja luokittelujen myötä taulut `classes` ja `photo_classes`
+vaihtoehtoineen. Testit eivät huomaa vanhaa tietokantaa, koska ne luovat aina
 uuden tietokannan `schema.sql`:stä.
 
 ## 6. Reitit
@@ -185,7 +195,7 @@ käyttäjän (muuten 403, olematon kohde 404).
 | `/new_photo` | GET | login | Kuvan lisäyslomake. Jos 500 kuvan raja on täynnä, ohjataan `/my_photos`:iin |
 | `/create_photo` | POST | login, CSRF | Tallentaa kuvan ja ohjaa tagisivulle `/tags/<id>` |
 | `/edit_photo/<id>` | GET | login, oma | Muokkausnäkymä |
-| `/update_photo` | POST | login, CSRF, oma | Tallentaa kuvauksen ja tiedot |
+| `/update_photo` | POST | login, CSRF, oma | Tallentaa kuvauksen, tiedot ja luokittelut |
 | `/tags/<id>` | GET | login, oma | Kuvan tagit ja tagien sumea haku (`?query=`) |
 | `/add_tag`, `/remove_tag` | POST | login, CSRF, oma | Lisää tai poistaa kuvan tagin |
 | `/remove_photo/<id>` | GET / POST | login, oma (+ CSRF) | Vahvistussivu / poisto |
@@ -250,11 +260,14 @@ uudelleen.
 * Kuvaus on pakollinen, 1–200 merkkiä.
 * Tagit annetaan valinnaisesti pilkuilla eroteltuina (enintään 20). Lisäyksen
   jälkeen avautuu tagisivu, jolla tageja voi hakea ja lisätä (ks. luku 9).
+* Luokittelut valitaan valintaruuduista (ks. alla).
 * Käyttäjällä voi olla enintään 500 kuvaa (`MAX_PHOTOS_PER_USER`).
 * Virhetilanteessa palataan lomakkeeseen ilmoituksen kanssa. Selain ei voi
   täyttää tiedostokenttää uudelleen, joten kuva on valittava uudestaan.
-  Epäkelpo kuvaus (tyhjä tai liian pitkä) antaa 403, koska lomakkeen
-  `required`- ja `maxlength`-määreet estävät sen tavallisessa käytössä.
+  Tyhjä tai pelkistä välilyönneistä koostuva kuvaus antaa ilmoituksen
+  `The description cannot be empty`, koska selaimen `required` päästää
+  välilyönnit läpi. Liian pitkä kuvaus antaa 403, koska lomakkeen
+  `maxlength` estää sen tavallisessa käytössä.
 
 ### Kuvan tiedot (`photos.parse_details`)
 
@@ -280,10 +293,31 @@ uudelleen.
   `show_number` poistaa turhat desimaalit (`50.0` → `50`).
 * Tiedot näkyvät vain yhden kuvan näkymässä, eivät listauksissa.
 
+### Luokittelut (`classes.py`)
+
+| Luokittelu | Vaihtoehdot |
+| --- | --- |
+| genre | landscape, portrait, street, nature, wildlife, architecture, documentary, abstract, still life |
+| medium | digital, film |
+| color | color, black and white |
+
+* Vaihtoehdot on määritelty tietokannassa (taulu `classes`, ks. luku 5), ja
+  lomakkeet muodostetaan niistä: jokainen luokittelu on oma `fieldset`, jossa
+  on valintaruutu jokaiselle vaihtoehdolle (`photo_classes_form.html`).
+* Jokaisesta luokittelusta voi valita yhden tai useamman vaihtoehdon, tai ei
+  yhtään, sillä luokittelut ovat valinnaisia.
+* Lomake lähettää valitut `classes.id`-arvot kentässä `class_id`.
+  `parse_class_ids()` hyväksyy vain taulussa olevat id:t ja poistaa
+  toistot. Muu arvo antaa 403, koska siihen päätyy vain lomaketta muokkaamalla.
+* Muokkaus korvaa kuvan kaikki luokittelut lomakkeen valinnoilla
+  (`set_classes()`), joten valinnan poistaminen poistaa luokittelun.
+* Kuvan sivulla luokittelut näkyvät tietojen joukossa (esim. `genre:
+  landscape, nature`). Luokittelua, josta ei ole valittu mitään, ei näytetä.
+
 ### Yhden kuvan näkymä (`/photo/<id>`)
 
 * Kuva on vasemmalla ja oikeassa palstassa kuvan yläreunasta alkaen `back`,
-  kuvaus, tiedot, kuvaaja (`by`), lisäysaika ja tagit. Omistaja näkee lisäksi
+  kuvaus, tiedot, luokittelut, kuvaaja (`by`), lisäysaika ja tagit. Omistaja näkee lisäksi
   `edit`-painikkeen. Kommentit ovat kuvan alla (ks. luku 10).
 * **Back-painike:** listausten kuvalinkit vievät mukanaan oman osoitteensa
   (`?back=/latest/2`), joten back palaa samalle sivulle ja samaan hakuun.
@@ -295,7 +329,7 @@ uudelleen.
 ### Muokkaus ja poisto
 
 * Muokkausnäkymä on muuten sama kuin kuvan näkymä, mutta tietojen alla on
-  lomake kuvaukselle ja tiedoille sekä painikkeet `edit tags` ja
+  lomake kuvaukselle, luokitteluille ja tiedoille sekä painikkeet `edit tags` ja
   `delete photo`. Itse kuvatiedostoa ei voi vaihtaa.
 * Poisto kysyy vahvistuksen omalla sivullaan. Jos kuva on jonkin kokoelman
   ainoa kuva, vahvistussivu luettelee kokoelmat, jotka poistuvat samalla.
@@ -330,7 +364,9 @@ uudelleen.
 
 * Kirjautunut käyttäjä voi kommentoida omia ja muiden kuvia. Kirjautumaton
   näkee kommentit ja painikkeen `log in to comment`.
-* Kommentti on 1–200 merkkiä (alun ja lopun välilyönnit poistetaan).
+* Kommentti on 1–200 merkkiä (alun ja lopun välilyönnit poistetaan). Tyhjä
+  kommentti antaa ilmoituksen `The comment cannot be empty`, ja liian pitkä
+  403, koska lomakkeen `maxlength` estää sen tavallisessa käytössä.
   Kuvassa voi olla enintään 100 kommenttia, minkä jälkeen lomake korvataan
   ilmoituksella.
 * Kommentit näytetään kuvan alla lähetysjärjestyksessä kirjoittajan ja ajan
@@ -414,7 +450,8 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
 * **Sivupohjat:** yhteiset osat ovat omia tiedostojaan, jotka liitetään
   `include`-lauseella: `photo_list.html` (kuvalista),
   `collection_list.html` (kokoelmaruudukko), `photo_info.html` (kuvan
-  tiedot), `photo_details_form.html` (kameratietojen kentät), `comments.html`,
+  tiedot), `photo_details_form.html` (kameratietojen kentät),
+  `photo_classes_form.html` (luokittelujen valintaruudut), `comments.html`,
   `pagination.html`, `latest_tabs.html` sekä hakulomakkeet.
 * **Kuvalistat:** kuvat ovat allekkain koko 60 rem:n palstan levyisinä.
   Yhden kuvan näkymässä kuva on leveämpi ja tiedot ovat sen oikealla puolella
@@ -441,6 +478,10 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
   Helvetica-tyyppinen järjestelmäfontti (`"Helvetica Neue", Helvetica, Arial`).
   Alle 700 px:n leveydellä palstat pinoutuvat allekkain ja reunan väli
   pienenee.
+* **Virhesivut:** `@app.errorhandler(HTTPException)` näyttää kaikki
+  HTTP-virheet (esim. 403, 404, 413) sivulla `error.html`, jossa on
+  selitys ja linkki etusivulle. Kirjautumattomalle 403-sivu ehdottaa
+  kirjautumista. Statuskoodi säilyy.
 * Käyttäjän syöte escapoidaan kaikkialla (Jinjan oletus). Rivinvaihdot
   näytetään CSS:llä eikä `<br>`-tageilla.
 
@@ -461,10 +502,12 @@ Ilman skriptiä: `python3 -m unittest`.
 | `test_users.py` | Rekisteröinti ja sen virheet, syötteiden säilyminen virhetilanteissa, kirjautuminen, uloskirjautuminen, yläpalkin linkit ja niiden järjestys |
 | `test_photos.py` | Kuvan lisäys (pääte, koko, JPEG-tunniste, kuvaus, 500 kuvan raja, oikea testikuva), kuvadatan palautus, näyttö, muokkaus, poisto, omistajuus, CSRF, latest-sivutus, my photos, sen plus-painike ja kuvien määrä, back-painike ja sen osoitteen rajaus |
 | `test_details.py` | Kameratietojen jäsennys ja rajat, virheilmoitukset, näyttömuotoilu (mm, f/, 1/x s), lisäys ja muokkaus, näkyvyys vain kuvan sivulla, kurssiohjeen testiarvot |
+| `test_classes.py` | Luokittelut tietokannassa ja lomakkeissa, lisäys ja muokkaus, valinnaisuus, toistot, epäkelvot arvot, omistajuus, näyttö kuvan sivulla, poisto kuvan mukana |
 | `test_tags.py` | Normalisointi, pilkkulista, sama nimi = sama tagi, sumea haku, lisäys ja poisto, 20 tagin raja, käyttämättömien tagien poisto, tagisivu |
 | `test_search.py` | Etusivun hakulomake, haku kuvauksesta ja tageista, usean tagin kautta osuva kuva näkyy kerran, haku ilman kirjautumista, tyhjä ja tulokseton haku, SQL-erikoismerkit hakusanassa |
 | `test_comments.py` | Kommentointi omiin ja muiden kuviin, järjestys, pituus, 100 kommentin raja, kirjautumis- ja CSRF-vaatimus, escapointi, paluuosoitteet, poisto kuvan mukana |
 | `test_security.py` | Materiaalin osan 8 tietoturvaongelmat: CSRF-token vaaditaan kaikilla POST-reiteillä (puuttuva, väärä ja toisen istunnon token) ja on jokaisessa POST-lomakkeessa, SQL-injektioyritykset hauissa, tallennettavissa teksteissä ja kirjautumisessa, XSS-yritykset kuvauksessa, kommentissa, käyttäjänimessä ja hakusanassa, ei `safe`-filtteriä sivupohjissa, kuvan `Content-Type` |
+| `test_errors.py` | Virhesivut (403 kirjautuneena ja ilman, 404, 405, 413) |
 | `test_collections.py` | Luonti, luonnos (lisäys, poisto, järjestys, tekstin säilyminen), validointi ja rajat, pääsynhallinta, muokkaus, poisto, tyhjäksi jäävän kokoelman poisto, katselu, my collections, latest-kokoelmat, sivutus ja haku |
 
 * `tests/base.py`:n `BaseTestCase` luo jokaiselle testille väliaikaisen
@@ -576,6 +619,8 @@ Keskeiset valinnat koottuna. Yksityiskohdat ovat viitatuissa luvuissa.
 * Kuvan JPEG-tunniste tarkistetaan päätteen lisäksi (luku 8).
 * Suljinaika syötetään ja tallennetaan nimittäjänä 1/x (luku 8).
 * Kuvan tiedot näytetään vain yhden kuvan näkymässä (luku 8).
+* Luokittelujen vaihtoehdot ovat tietokannassa, ja käyttäjä valitsee niistä.
+  Vapaat tagit täydentävät niitä (luvut 8 ja 9).
 
 **Tagit ja kommentit**
 

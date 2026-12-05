@@ -148,6 +148,34 @@ input[type="submit"].danger:hover {
   margin: 0 0 1.5rem 0;
 }
 
+/* classification checkboxes, e.g. genre: landscape, portrait, ... */
+.form fieldset.classes {
+  margin: 0 0 1.5rem 0;
+  padding: 0;
+  border: none;
+}
+
+.form fieldset.classes legend {
+  padding: 0;
+  margin-bottom: 0.4rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.form label.checkbox {
+  display: inline-block;
+  margin: 0 1rem 0.3rem 0;
+  color: var(--text);
+  font-size: 1rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.form label.checkbox input {
+  margin: 0 0.3rem 0 0;
+  accent-color: var(--text);
+}
+
 form.inline {
   display: inline;
 }

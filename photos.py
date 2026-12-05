@@ -1,5 +1,6 @@
 import re
 
+import classes
 import db
 import photo_collections
 import tags
@@ -51,7 +52,7 @@ def parse_details(form):
                          "with at most two decimals") from error
     return details
 
-def add_photo(user_id, image, description, details, tag_titles):
+def add_photo(user_id, image, description, details, tag_titles, class_ids):
     sql = """INSERT INTO photos (user_id, image, description, camera, lens,
                                  focal_length, aperture, shutter_speed, date_time_added)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))"""
@@ -62,6 +63,8 @@ def add_photo(user_id, image, description, details, tag_titles):
 
     for title in tag_titles:
         tags.add_tag(photo_id, title)
+
+    classes.set_classes(photo_id, class_ids)
 
     return photo_id
 
@@ -111,7 +114,7 @@ def get_user_photos(user_id):
              ORDER BY date_time_added DESC, id DESC"""
     return db.query(sql, [user_id])
 
-def update_photo(photo_id, description, details):
+def update_photo(photo_id, description, details, class_ids):
     sql = """UPDATE photos SET description = ?,
                                camera = ?,
                                lens = ?,
@@ -121,6 +124,7 @@ def update_photo(photo_id, description, details):
                            WHERE id = ?"""
     db.execute(sql, [description, details["camera"], details["lens"], details["focal_length"],
                      details["aperture"], details["shutter_speed"], photo_id])
+    classes.set_classes(photo_id, class_ids)
 
 def add_comment(photo_id, user_id, content):
     sql = """INSERT INTO comments (photo_id, user_id, content, sent_at)
@@ -142,6 +146,7 @@ def comment_count(photo_id):
 def remove_photo(photo_id):
     sql = "DELETE FROM photo_tags WHERE photo_id = ?"
     db.execute(sql, [photo_id])
+    classes.remove_classes(photo_id)
     sql = "DELETE FROM comments WHERE photo_id = ?"
     db.execute(sql, [photo_id])
     sql = "DELETE FROM collection_photos WHERE photo_id = ?"

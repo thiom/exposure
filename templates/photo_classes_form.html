@@ -1,0 +1,12 @@
+{% for title, options in all_classes.items() %}
+<fieldset class="classes">
+  <legend>{{ title }} (optional)</legend>
+  {% for option in options %}
+  <label class="checkbox">
+    <input type="checkbox" name="class_id" value="{{ option.id }}"
+           {% if option.id in class_ids %}checked{% endif %} />
+    {{ option.value }}
+  </label>
+  {% endfor %}
+</fieldset>
+{% endfor %}

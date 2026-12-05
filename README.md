@@ -21,6 +21,8 @@ Katso [arkkitehtuurikuvaus](docs/arkkitehtuurikuvaus/README.md).
 * Kuvaan on mahdollista liittää:
   - lyhyt kuvaus
   - tietoja kamerasta, objektiivista sekä näiden asetuksista
+  - luokitteluja (genre, medium ja color), joiden vaihtoehdot on määritelty
+tietokannassa
   - kommentteja
   - tägejä eli eräänlaisia kuvaan liitettäviä termejä, joiden avulla voi hakea
 muita samankaltaisia kuvia

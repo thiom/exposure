@@ -20,6 +20,10 @@
   <dt>shutter speed</dt>
   <dd>{{ photo.shutter_speed | show_shutter_speed }}</dd>
   {% endif %}
+  {% for title, values in classes.items() %}
+  <dt>{{ title }}</dt>
+  <dd>{{ values | join(", ") }}</dd>
+  {% endfor %}
   <dt>by</dt>
   <dd>{{ photo.username }}</dd>
   <dt>added</dt>

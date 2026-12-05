@@ -31,6 +31,27 @@ User can edit the description of a photo
     Get Url  ==  ${HOME_URL}/photo/${photo_id}
     Get Text  .photo-info .description  ==  Lake at dusk
 
+User can choose classes for a photo and change them
+    Go To  ${HOME_URL}/new_photo
+    Upload File By Selector  id=image  ${PHOTO}
+    Fill Text  id=description  Old barn
+    Check Checkbox  label.checkbox:has-text("landscape") >> input
+    Check Checkbox  label.checkbox:has-text("architecture") >> input
+    Check Checkbox  label.checkbox:has-text("film") >> input
+    Click  input[type="submit"]
+    Click  text=done
+    Get Text  .details  *=  landscape, architecture
+    Get Text  .details  *=  film
+    Click  .photo-info >> text=edit
+    Get Checkbox State  label.checkbox:has-text("film") >> input  ==  checked
+    Uncheck Checkbox  label.checkbox:has-text("film") >> input
+    Check Checkbox  label.checkbox:has-text("digital") >> input
+    Check Checkbox  label.checkbox:has-text("black and white") >> input
+    Click  input[value="save"]
+    Get Text  .details  *=  digital
+    Get Text  .details  *=  black and white
+    Get Text  .details  not contains  film
+
 User can delete a photo
     ${photo_id}=  Add Photo
     Go To  ${HOME_URL}/edit_photo/${photo_id}

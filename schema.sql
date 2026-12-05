@@ -53,9 +53,38 @@ CREATE TABLE collection_photos (
     UNIQUE (collection_id, photo_id)
 );
 
+CREATE TABLE classes (
+    id INTEGER PRIMARY KEY,
+    title TEXT,
+    value TEXT,
+    UNIQUE (title, value)
+);
+
+CREATE TABLE photo_classes (
+    id INTEGER PRIMARY KEY,
+    photo_id INTEGER REFERENCES photos,
+    class_id INTEGER REFERENCES classes,
+    UNIQUE (photo_id, class_id)
+);
+
+INSERT INTO classes (title, value) VALUES ('genre', 'landscape');
+INSERT INTO classes (title, value) VALUES ('genre', 'portrait');
+INSERT INTO classes (title, value) VALUES ('genre', 'street');
+INSERT INTO classes (title, value) VALUES ('genre', 'nature');
+INSERT INTO classes (title, value) VALUES ('genre', 'wildlife');
+INSERT INTO classes (title, value) VALUES ('genre', 'architecture');
+INSERT INTO classes (title, value) VALUES ('genre', 'documentary');
+INSERT INTO classes (title, value) VALUES ('genre', 'abstract');
+INSERT INTO classes (title, value) VALUES ('genre', 'still life');
+INSERT INTO classes (title, value) VALUES ('medium', 'digital');
+INSERT INTO classes (title, value) VALUES ('medium', 'film');
+INSERT INTO classes (title, value) VALUES ('color', 'color');
+INSERT INTO classes (title, value) VALUES ('color', 'black and white');
+
 CREATE INDEX idx_user_photos ON photos (user_id);
 CREATE INDEX idx_photos_added ON photos (date_time_added);
 CREATE INDEX idx_tag_photos ON photo_tags (tag_id);
+CREATE INDEX idx_photo_classes ON photo_classes (photo_id);
 CREATE INDEX idx_photo_comments ON comments (photo_id);
 CREATE INDEX idx_collection_photos ON collection_photos (collection_id);
 CREATE INDEX idx_photo_collections ON collection_photos (photo_id);

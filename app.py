@@ -7,6 +7,7 @@ from flask import Flask
 from werkzeug.exceptions import HTTPException
 from flask import abort, flash, make_response, redirect, render_template, request, session
 
+import classes
 import config
 import photo_collections
 import photos
@@ -339,8 +340,10 @@ def show_photo(photo_id):
     if not photo:
         abort(404)
     photo_tags = tags.get_tags(photo_id)
+    photo_classes = classes.get_classes(photo_id)
     comments = photos.get_comments(photo_id)
     return render_template("show_photo.html", photo=photo, tags=photo_tags,
+                           classes=photo_classes,
                            comments=comments, back=get_back_url(request.args.get("back", "")),
                            max_comments=photos.MAX_COMMENTS_PER_PHOTO)
 
@@ -360,7 +363,8 @@ def new_photo():
     if photos.user_photo_count(session["user_id"]) >= MAX_PHOTOS_PER_USER:
         flash("You have reached the maximum of " + str(MAX_PHOTOS_PER_USER) + " photos")
         return redirect("/my_photos")
-    return render_template("new_photo.html", photo={})
+    return render_template("new_photo.html", photo={},
+                           all_classes=classes.get_all_classes(), class_ids=[])
 
 @app.route("/create_photo", methods=["POST"])
 def create_photo():
@@ -384,6 +388,10 @@ def create_photo():
         flash(str(error))
         return redirect("/new_photo")
 
+    class_ids = classes.parse_class_ids(request.form.getlist("class_id"))
+    if class_ids is None:
+        abort(403)
+
     tag_titles = tags.parse_titles(request.form.get("tags", ""))
     if tag_titles is None:
         flash("Tags may contain only letters, numbers, spaces and hyphens "
@@ -406,7 +414,7 @@ def create_photo():
         flash("The image is not a valid JPEG file")
         return redirect("/new_photo")
 
-    photo_id = photos.add_photo(user_id, image, description, details, tag_titles)
+    photo_id = photos.add_photo(user_id, image, description, details, tag_titles, class_ids)
     return redirect("/tags/" + str(photo_id))
 
 @app.route("/edit_photo/<int:photo_id>")
@@ -414,8 +422,11 @@ def edit_photo(photo_id):
     require_login()
     photo = get_own_photo(photo_id)
     photo_tags = tags.get_tags(photo_id)
+    photo_classes = classes.get_classes(photo_id)
     comments = photos.get_comments(photo_id)
     return render_template("edit_photo.html", photo=photo, tags=photo_tags,
+                           classes=photo_classes, all_classes=classes.get_all_classes(),
+                           class_ids=classes.get_class_ids(photo_id),
                            comments=comments, redirect="/edit_photo/" + str(photo_id),
                            max_comments=photos.MAX_COMMENTS_PER_PHOTO)
 
@@ -440,7 +451,11 @@ def update_photo():
         flash(str(error))
         return redirect("/edit_photo/" + str(photo_id))
 
-    photos.update_photo(photo_id, description, details)
+    class_ids = classes.parse_class_ids(request.form.getlist("class_id"))
+    if class_ids is None:
+        abort(403)
+
+    photos.update_photo(photo_id, description, details, class_ids)
     return redirect("/photo/" + str(photo_id))
 
 @app.route("/create_comment", methods=["POST"])
