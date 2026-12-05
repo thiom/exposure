@@ -1,4 +1,7 @@
 import io
+from unittest import mock
+
+import photos
 
 from tests.base import BaseTestCase
 
@@ -45,3 +48,17 @@ class TestErrorPages(BaseTestCase):
         }, content_type="multipart/form-data")
         self.assertEqual(response.status_code, 413)
         self.assertIn(b"The upload is too large (max 50 MB).", response.data)
+
+    def test_500_page(self):
+        self.client.application.config["PROPAGATE_EXCEPTIONS"] = False
+        try:
+            with mock.patch.object(photos, "photo_count", side_effect=RuntimeError("boom")):
+                # Flask logs the exception, so it is not lost
+                with self.assertLogs(self.client.application.logger, level="ERROR"):
+                    response = self.client.get("/latest")
+        finally:
+            self.client.application.config["PROPAGATE_EXCEPTIONS"] = None
+        self.assertEqual(response.status_code, 500)
+        self.assertIn(b"error 500", response.data)
+        self.assertIn(b"Something went wrong on the server.", response.data)
+        self.assertNotIn(b"boom", response.data)

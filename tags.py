@@ -40,13 +40,20 @@ def get_tags(photo_id):
              ORDER BY tags.title"""
     return db.query(sql, [photo_id])
 
-def get_photos(tag_id):
+def photo_count(tag_id):
+    sql = "SELECT COUNT(*) FROM photo_tags WHERE tag_id = ?"
+    return db.query(sql, [tag_id])[0][0]
+
+def get_photos(tag_id, page, page_size):
     sql = """SELECT photos.id, photos.description
              FROM photos, photo_tags
              WHERE photos.id = photo_tags.photo_id AND
                    photo_tags.tag_id = ?
-             ORDER BY photos.date_time_added DESC, photos.id DESC"""
-    return db.query(sql, [tag_id])
+             ORDER BY photos.date_time_added DESC, photos.id DESC
+             LIMIT ? OFFSET ?"""
+    limit = page_size
+    offset = page_size * (page - 1)
+    return db.query(sql, [tag_id, limit, offset])
 
 def add_tag(photo_id, title):
     sql = "INSERT OR IGNORE INTO tags (title) VALUES (?)"

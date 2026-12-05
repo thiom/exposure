@@ -187,12 +187,12 @@ käyttäjän (muuten 403, olematon kohde 404).
 | Reitti | Metodi | Vaatimukset | Toiminta |
 | --- | --- | --- | --- |
 | `/` | GET | – | Etusivu: hakukenttä keskellä |
-| `/search?query=` | GET | – | Kuvahaku. Tyhjä haku ohjaa `/`:hen. Jos tuloksia ei ole, näytetään etusivu ilmoituksella `No photos found` |
+| `/search?query=`, `/search/<page>?query=` | GET | – | Kuvahaku, 20 sivulla. Tyhjä haku ohjaa `/`:hen. Jos tuloksia ei ole, näytetään etusivu ilmoituksella `No photos found` |
 | `/latest`, `/latest/<page>` | GET | – | Uusimmat kuvat, 20 sivulla |
 | `/collections`, `/collections/<page>` | GET | – | Uusimmat kokoelmat, 20 sivulla. `?query=` hakee kokoelmia |
 | `/photo/<id>` | GET | – | Yhden kuvan näkymä. `?back=` kertoo, mihin back-painike palaa |
 | `/image/<id>` | GET | – | Kuvadata (`image/jpeg`) |
-| `/tag/<id>` | GET | – | Kuvat, joissa on tagi |
+| `/tag/<id>`, `/tag/<id>/<page>` | GET | – | Kuvat, joissa on tagi, 20 sivulla |
 | `/collection/<id>` | GET | – | Kokoelman katselu |
 | `/user/<id>`, `/user/<id>/<page>` | GET | – | Käyttäjäsivu: tilastot ja käyttäjän kuvat, 20 sivulla |
 | `/user/<id>/collections`, `/user/<id>/collections/<page>` | GET | – | Käyttäjäsivu: tilastot ja käyttäjän kokoelmat, 20 sivulla |
@@ -215,7 +215,7 @@ käyttäjän (muuten 403, olematon kohde 404).
 | `/logout` | GET | – | Kirjaa ulos ja ohjaa `/`:hen |
 
 Sivutetuilla reiteillä liian pieni sivunumero ohjaa sivulle 1 ja liian suuri
-viimeiselle sivulle. Kokoelmahaun hakusana säilyy ohjauksessa.
+viimeiselle sivulle. Kuva- ja kokoelmahaun hakusana säilyy ohjauksessa.
 
 Reitit noudattavat kurssimateriaalin mallia: lomake näytetään GET-reitillä
 (`/new_photo`), ja se lähetetään omaan POST-reittiin (`/create_photo`), joka ohjaa
@@ -469,9 +469,14 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
 
 * **Kuvahaku** (`/search`, `photos.find_photos`): `LIKE '%sana%'` kuvauksesta
   ja tagien nimistä, tulokset uusin ensin (`DISTINCT`, koska kuva voi osua
-  usean tagin kautta). Hakutuloksia ei sivuteta. SQLiten `LIKE` ei erottele
+  usean tagin kautta). Tulokset sivutetaan, ja hakusana säilyy sivulinkeissä
+  (`/search/2?query=…`). Osumien määrä lasketaan erikseen
+  (`photos.find_count`, `COUNT(DISTINCT photos.id)`), jotta usean tagin kautta
+  osuva kuva lasketaan kerran. SQLiten `LIKE` ei erottele
   kirjainkokoa vain kirjaimissa a–z, joten esim. `Ä` ja `ä` ovat eri merkit.
   Lisäksi `%` ja `_` toimivat hakusanassa jokerimerkkeinä.
+* **Tagisivu** (`/tag/<id>`): tagin kuvat uusin ensin, sivutettuna kuten
+  latest-näkymä.
 * **Kokoelmahaku** (`/collections?query=`): sama `LIKE`-haku otsikosta ja
   kuvauksesta. Tulokset sivutetaan, ja hakusana säilyy sivulinkeissä
   (`/collections/2?query=…`).
@@ -517,7 +522,11 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
 * **Virhesivut:** `@app.errorhandler(HTTPException)` näyttää kaikki
   HTTP-virheet (esim. 403, 404, 413) sivulla `error.html`, jossa on
   selitys ja linkki etusivulle. Kirjautumattomalle 403-sivu ehdottaa
-  kirjautumista. Statuskoodi säilyy.
+  kirjautumista. Statuskoodi säilyy. Myös odottamaton poikkeus näkyy tällä
+  sivulla (500), koska Flask muuttaa sen `InternalServerError`-virheeksi, joka
+  on `HTTPException`. Flask kirjaa poikkeuksen lokiin, eikä sen sisältöä
+  näytetä käyttäjälle. Debug-tilassa (`./run.sh --debug`) Flask näyttää
+  sen sijaan oman virheenjäljityssivunsa.
 * Käyttäjän syöte escapoidaan kaikkialla (Jinjan oletus). Rivinvaihdot
   näytetään CSS:llä eikä `<br>`-tageilla.
 
@@ -539,13 +548,13 @@ Ilman skriptiä: `python3 -m unittest`.
 | `test_photos.py` | Kuvan lisäys (pääte, koko, JPEG-tunniste, kuvaus, 500 kuvan raja, oikea testikuva), kuvadatan palautus, näyttö, muokkaus, poisto, omistajuus, CSRF, latest-sivutus, add-sivun kuvarajan ilmoitus, back-painike ja sen osoitteen rajaus |
 | `test_details.py` | Kameratietojen jäsennys ja rajat, virheilmoitukset, näyttömuotoilu (mm, f/, 1/x s), lisäys ja muokkaus, näkyvyys vain kuvan sivulla, kurssiohjeen testiarvot |
 | `test_classes.py` | Luokittelut tietokannassa ja lomakkeissa, lisäys ja muokkaus, valinnaisuus, toistot, epäkelvot arvot, omistajuus, näyttö kuvan sivulla, poisto kuvan mukana |
-| `test_tags.py` | Normalisointi, pilkkulista, sama nimi = sama tagi, sumea haku, lisäys ja poisto, 20 tagin raja, käyttämättömien tagien poisto, tagisivu |
-| `test_search.py` | Etusivun hakulomake, haku kuvauksesta ja tageista, usean tagin kautta osuva kuva näkyy kerran, haku ilman kirjautumista, tyhjä ja tulokseton haku, SQL-erikoismerkit hakusanassa |
+| `test_tags.py` | Normalisointi, pilkkulista, sama nimi = sama tagi, sumea haku, lisäys ja poisto, 20 tagin raja, käyttämättömien tagien poisto, tagisivu ja sen sivutus |
+| `test_search.py` | Etusivun hakulomake, haku kuvauksesta ja tageista, usean tagin kautta osuva kuva näkyy kerran, haku ilman kirjautumista, tyhjä ja tulokseton haku, SQL-erikoismerkit hakusanassa, sivutus (sivujen sisältö, sivunumeron rajat, hakusanan säilyminen, kerran laskettava kuva, back-painike) |
 | `test_comments.py` | Kommentointi omiin ja muiden kuviin, järjestys, pituus, 100 kommentin raja, kirjautumis- ja CSRF-vaatimus, escapointi, paluuosoitteet, poisto kuvan mukana |
 | `test_security.py` | Materiaalin osan 8 tietoturvaongelmat: CSRF-token vaaditaan kaikilla POST-reiteillä (puuttuva, väärä ja toisen istunnon token) ja on jokaisessa POST-lomakkeessa, SQL-injektioyritykset hauissa, tallennettavissa teksteissä ja kirjautumisessa, XSS-yritykset kuvauksessa, kommentissa, käyttäjänimessä ja hakusanassa, ei `safe`-filtteriä sivupohjissa, kuvan `Content-Type` |
 | `test_user_page.py` | Käyttäjäsivu: liittymispäivä, tilastot, luokittelujen jakauma, vain käyttäjän omat kohteet, sivutus, 404, linkit käyttäjäsivulle, escapointi |
 | `test_add_page.py` | Add-sivu: yläpalkin `add`-linkki, välilehdet, kirjautumisvaatimus, poistetut my photos- ja my collections -sivut |
-| `test_errors.py` | Virhesivut (403 kirjautuneena ja ilman, 404, 405, 413) |
+| `test_errors.py` | Virhesivut (403 kirjautuneena ja ilman, 404, 405, 413, 500) |
 | `test_collections.py` | Luonti, luonnos (lisäys, poisto, järjestys, tekstin säilyminen), validointi ja rajat, pääsynhallinta, muokkaus, poisto, tyhjäksi jäävän kokoelman poisto, katselu, keskeneräisen luonnoksen säilyminen ja hylkäys (`cancel`), kokoelmarajan ilmoitus, käyttäjäsivun kokoelmakortit, latest-kokoelmat, sivutus ja haku |
 
 * `tests/base.py`:n `BaseTestCase` luo jokaiselle testille väliaikaisen
@@ -572,7 +581,7 @@ painikkeita. Rakenne on sama kuin bibtexgen-projektissa.
 | --- | --- |
 | `resource.robot` | Yhteiset muuttujat ja avainsanat: selaimen avaus, tietokannan nollaus, rekisteröinti, kirjautuminen, kuvan lisäys |
 | `login.robot` | Rekisteröinti, varattu tunnus, eri salasanat, siirtyminen rekisteröintisivulta kirjautumissivulle, väärä salasana (syötteet säilyvät kentissä), kirjautuminen ja uloskirjautuminen |
-| `photos.robot` | Kuvan lisäys tietoineen ja tageineen, kuvauksen muokkaus, kuvan poisto, haku ja back-painike, luokittelut, käyttäjäsivu, add-sivun välilehdet |
+| `photos.robot` | Kuvan lisäys tietoineen ja tageineen, kuvauksen muokkaus, kuvan poisto, haku ja back-painike, haun sivutus ja paluu samalle sivulle, luokittelut, käyttäjäsivu, add-sivun välilehdet |
 | `comments.robot` | Toisen käyttäjän kuvan kommentointi, kirjautumattoman käyttäjän `log in to comment` |
 | `collections.robot` | Kokoelman luonti add-sivulta plus-painikkeilla, keskeneräisen luonnoksen säilyminen välilehteä vaihdettaessa ja `cancel`, luonti ilman kuvia, järjestyksen ja otsikon muutos, näkyminen latest-sivulla ja haussa, kokoelman poisto |
 

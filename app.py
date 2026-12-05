@@ -80,8 +80,12 @@ ERROR_MESSAGES = {
     404: "The page or item you are looking for does not exist.",
     405: "This page cannot be used this way.",
     413: "The upload is too large (max " + str(MAX_IMAGE_SIZE // (1024 * 1024)) + " MB).",
+    500: "Something went wrong on the server. Please try again later.",
 }
 
+# Flask turns an unexpected exception into InternalServerError (500), which is
+# also an HTTPException, so this handler shows every error page. In debug mode
+# Flask shows its own debugger page instead.
 @app.errorhandler(HTTPException)
 def show_error(error):
     message = ERROR_MESSAGES.get(error.code, "Something went wrong.")
@@ -106,17 +110,27 @@ def index():
     return render_template("index.html", query="")
 
 @app.route("/search")
-def search():
+@app.route("/search/<int:page>")
+def search(page=1):
     query = request.args.get("query", "").strip()
     if not query:
         return redirect("/")
 
-    results = photos.find_photos(query)
-    if not results:
+    count = photos.find_count(query)
+    if not count:
         flash("No photos found")
         return render_template("index.html", query=query)
 
-    return render_template("search.html", query=query, photos=results)
+    page_count = get_page_count(count)
+    suffix = "?query=" + urllib.parse.quote(query)
+    if page < 1:
+        return redirect("/search/1" + suffix)
+    if page > page_count:
+        return redirect("/search/" + str(page_count) + suffix)
+
+    results = photos.find_photos(query, page, PAGE_SIZE)
+    return render_template("search.html", query=query, photos=results, page=page,
+                           page_count=page_count, page_url="/search/", suffix=suffix)
 
 @app.route("/latest")
 @app.route("/latest/<int:page>")
@@ -361,12 +375,22 @@ def remove_collection(collection_id):
             return redirect("/collection/" + str(collection_id))
 
 @app.route("/tag/<int:tag_id>")
-def show_tag(tag_id):
+@app.route("/tag/<int:tag_id>/<int:page>")
+def show_tag(tag_id, page=1):
     tag = tags.get_tag(tag_id)
     if not tag:
         abort(404)
-    tag_photos = tags.get_photos(tag_id)
-    return render_template("show_tag.html", tag=tag, photos=tag_photos)
+
+    page_count = get_page_count(tags.photo_count(tag_id))
+    page_url = "/tag/" + str(tag_id) + "/"
+    if page < 1:
+        return redirect(page_url + "1")
+    if page > page_count:
+        return redirect(page_url + str(page_count))
+
+    tag_photos = tags.get_photos(tag_id, page, PAGE_SIZE)
+    return render_template("show_tag.html", tag=tag, photos=tag_photos, page=page,
+                           page_count=page_count, page_url=page_url, suffix="")
 
 @app.route("/photo/<int:photo_id>")
 def show_photo(photo_id):

@@ -191,3 +191,24 @@ class TestTagViews(TagTestCase):
 
     def test_missing_tag(self):
         self.assertEqual(self.client.get("/tag/999").status_code, 404)
+        self.assertEqual(self.client.get("/tag/999/2").status_code, 404)
+
+    def test_tag_view_pagination(self):
+        photo_ids = [self.add_photo(tags="sea") for _ in range(21)]
+        self.add_photo(tags="sky")
+        tag_id = self.query("SELECT id FROM tags WHERE title = 'sea'")[0][0]
+        url = "/tag/" + str(tag_id)
+
+        response = self.client.get(url)
+        self.assertEqual(response.data.count(b'src="/image/'), 20)
+        self.assertNotIn(b'src="/image/' + str(photo_ids[0]).encode() + b'"', response.data)
+        self.assertIn(b"1 / 2", response.data)
+        self.assertIn(b'href="' + url.encode() + b'/2"', response.data)
+
+        response = self.client.get(url + "/2")
+        self.assertEqual(response.data.count(b'src="/image/'), 1)
+        self.assertIn(b'src="/image/' + str(photo_ids[0]).encode() + b'"', response.data)
+        self.assertIn(b"#sea", response.data)
+
+        self.assertEqual(self.client.get(url + "/0").headers["Location"], url + "/1")
+        self.assertEqual(self.client.get(url + "/3").headers["Location"], url + "/2")

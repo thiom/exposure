@@ -166,11 +166,21 @@ def remove_photo(photo_id):
     tags.remove_unused_tags()
     photo_collections.remove_empty_collections()
 
-def find_photos(query):
+def find_count(query):
+    sql = """SELECT COUNT(DISTINCT photos.id)
+             FROM photos LEFT JOIN photo_tags ON photos.id = photo_tags.photo_id
+                         LEFT JOIN tags ON photo_tags.tag_id = tags.id
+             WHERE photos.description LIKE ? OR tags.title LIKE ?"""
+    like = "%" + query + "%"
+    return db.query(sql, [like, like])[0][0]
+
+def find_photos(query, page, page_size):
     sql = """SELECT DISTINCT photos.id, photos.description, photos.date_time_added
              FROM photos LEFT JOIN photo_tags ON photos.id = photo_tags.photo_id
                          LEFT JOIN tags ON photo_tags.tag_id = tags.id
              WHERE photos.description LIKE ? OR tags.title LIKE ?
-             ORDER BY photos.date_time_added DESC, photos.id DESC"""
+             ORDER BY photos.date_time_added DESC, photos.id DESC
+             LIMIT ? OFFSET ?"""
     like = "%" + query + "%"
-    return db.query(sql, [like, like])
+    offset = page_size * (page - 1)
+    return db.query(sql, [like, like, page_size, offset])

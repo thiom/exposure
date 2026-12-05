@@ -76,6 +76,23 @@ Search finds a photo and back returns to the results
     Click  .photo-info >> text=back
     Get Url  ==  ${HOME_URL}/search?query=sea
 
+Search results are paginated and back returns to the same page
+    FOR  ${i}  IN RANGE  21
+        Add Photo  Lake ${i}
+    END
+    Go To  ${HOME_URL}/
+    Fill Text  id=query  lake
+    Click  input[value="search"]
+    Get Element Count  .photo-list img  ==  20
+    Get Text  .pagination  *=  1 / 2
+    Click  .pagination >> text=older
+    Get Url  ==  ${HOME_URL}/search/2?query=lake
+    Get Element Count  .photo-list img  ==  1
+    Click  .photo-list a
+    Get Text  .photo-info .description  ==  Lake 0
+    Click  .photo-info >> text=back
+    Get Url  ==  ${HOME_URL}/search/2?query=lake
+
 Add link in the top bar opens the add page with tabs
     Go To  ${HOME_URL}/
     Get Element Count  .nav-right >> text=my photos  ==  0
