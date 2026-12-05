@@ -46,7 +46,8 @@ class TestCreateCollection(CollectionTestCase):
         second = self.add_photo("second")
         collection_id = self.create_collection([first, second])
 
-        row = self.query("SELECT * FROM collections WHERE id = ?", [collection_id])[0]
+        row = self.query("""SELECT user_id, title, description, date_time_added
+                                FROM collections WHERE id = ?""", [collection_id])[0]
         self.assertEqual(row["title"], "Summer")
         self.assertEqual(row["description"], "Lakes and forests")
         self.assertEqual(row["user_id"], 1)

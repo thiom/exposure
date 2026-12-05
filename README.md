@@ -4,11 +4,11 @@
 
 ## Lyhyt kuvaus
 
-Exposure on sovellus, joka on tehty valokuvien jakamiseen. Monista muista
-kuvasovelluksista poiketen, sovellukseen on tarkoitus sisällyttää lähinnä sellaisia
-ominaisuuksia, jotka tukevat ammattimaisen tai vakavasti valokuvaukseen suhtautuvan
-käyttäjän tarpeita. Erityisesti, pyrkimys on tarjota visuaalisesti minimalistinen
-alusta erilaisten valokuvakokoelmien luomiseen.
+Exposure on sovellus valokuvien jakamiseen. Monista muista kuvasovelluksista
+poiketen sovellukseen on sisällytetty lähinnä sellaisia ominaisuuksia, jotka
+tukevat ammattimaisen tai vakavasti valokuvaukseen suhtautuvan käyttäjän
+tarpeita. Erityisesti pyrkimys on tarjota visuaalisesti minimalistinen alusta
+erilaisten valokuvakokoelmien luomiseen.
 
 ## Arkkitehtuuri
 
@@ -16,30 +16,29 @@ Katso [arkkitehtuurikuvaus](docs/arkkitehtuurikuvaus/README.md).
 
 ## Sovelluksen toiminnot
 
-* Käyttäjä pystyy luomaan tunnuksen ja kirjautumaan sisään sovellukseen.
-* Käyttäjä pystyy lisäämään, muokkaamaan ja poistamaan omia kuviaan.
+* Käyttäjä pystyy luomaan tunnuksen sekä kirjautumaan sisään ja ulos.
+* Käyttäjä pystyy lisäämään, muokkaamaan ja poistamaan omia kuviaan (JPEG,
+  enintään 50 Mt).
 * Kuvaan on mahdollista liittää:
   - lyhyt kuvaus
   - tietoja kamerasta, objektiivista sekä näiden asetuksista
   - luokitteluja (genre, medium ja color), joiden vaihtoehdot on määritelty
-tietokannassa
-  - kommentteja
-  - tägejä eli eräänlaisia kuvaan liitettäviä termejä, joiden avulla voi hakea
-muita samankaltaisia kuvia
-* Kayttäjä pystyy luomaan, muokkaamaan sekä poistamaan omia kuvia sitältäviä kokoelmia
-* Kokoelmaan on mahdollista liittää:
-  - kuvia
-  - otsikko
-  - kuvaus
-  - mahdollisesti myös kuvien sekaan liitettäviä tekstiosuuksia (tämä vielä epävarma)
-* Käyttäjä näkee omat kuvansa sekä kuvakokoelmansa
+    tietokannassa
+  - tägejä eli kuvaan liitettäviä termejä, joiden avulla voi löytää muita
+    samankaltaisia kuvia
+* Kirjautunut käyttäjä pystyy kommentoimaan omia ja muiden käyttäjien kuvia.
+* Käyttäjä pystyy luomaan, muokkaamaan sekä poistamaan omista kuvistaan
+  koostuvia kokoelmia. Kokoelmalla on otsikko, kuvaus ja kuvat valitussa
+  järjestyksessä.
+* Kuvat ja kokoelmat lisätään yläpalkin `add`-sivulta.
+* Käyttäjä näkee kaikkien käyttäjien uusimmat kuvat ja kokoelmat
+  (`latest`-sivu) sekä jokaisen tägin kuvat.
 * Jokaisella käyttäjällä on käyttäjäsivu, joka näyttää tilastoja (mm. kuvien,
-kokoelmien ja kommenttien määrät sekä luokittelujen jakauman) ja käyttäjän
-kuvat ja kokoelmat
-* Käyttäjä pystyy etsimään muiden käyttäjien kuvia tagien tai kuvausten perusteella
-* Käyttäjä pystyy etsimään muiden käyttäjien kokoelmia otsikon tai kuvausten perusteella
-
-Projektin edetessä, sovellukseen saatetaan lisätä myös muita ominaisuuksia.
+  kokoelmien ja kommenttien määrät sekä luokittelujen jakauman) ja käyttäjän
+  kuvat ja kokoelmat.
+* Käyttäjä pystyy etsimään omia ja muiden käyttäjien kuvia kuvausten tai
+  tägien perusteella sekä kokoelmia otsikon tai kuvauksen perusteella.
+* Pitkät listat ja hakutulokset on sivutettu (20 kohdetta sivulla).
 
 ## Sovelluksen asennus ja käynnistys
 

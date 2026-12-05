@@ -686,8 +686,8 @@ Keskeiset valinnat koottuna. Yksityiskohdat ovat viitatuissa luvuissa.
   istunnossa, kunnes se tallennetaan (luku 11).
 * Kuvien järjestystä voi muuttaa ↑/↓-painikkeilla (luku 11).
 * Kokoelma, josta poistuu viimeinen kuva, poistetaan automaattisesti (luku 11).
-* Kuvien väliin liitettäviä tekstiosuuksia ei ole toteutettu, koska ne ovat
-  ohjeessa vielä epävarmoja. Sarake `position` tekee niiden lisäämisestä
+* Kuvien väliin liitettäviä tekstiosuuksia, jotka olivat alkuperäisessä
+  suunnitelmassa vielä epävarmoja, ei toteutettu. Sarake `position` tekee niiden lisäämisestä
   myöhemmin suoraviivaista.
 
 **Ulkoasu**
