@@ -93,6 +93,32 @@ Search results are paginated and back returns to the same page
     Click  .photo-info >> text=back
     Get Url  ==  ${HOME_URL}/search/2?query=lake
 
+Link of the current page is underlined in the top bar
+    Go To  ${HOME_URL}/
+    Get Style  .nav-left >> text=latest  text-decoration-line  ==  none
+    Click  .nav-left >> text=latest
+    Get Style  .nav-left >> text=latest  text-decoration-line  ==  underline
+    Get Style  .nav-left >> text=add  text-decoration-line  ==  none
+    Click  .nav-left >> text=add
+    Get Style  .nav-left >> text=add  text-decoration-line  ==  underline
+    Get Style  .nav-left >> text=latest  text-decoration-line  ==  none
+    Click  .nav-right >> text=maija
+    Get Style  .nav-right >> text=maija  text-decoration-line  ==  underline
+
+Tabs on the latest pages are in line with the add page and the search is centered below them
+    Go To  ${HOME_URL}/new_photo
+    ${add_tab}=  Get BoundingBox  .add-tabs a >> nth=0
+    FOR  ${url}  IN  /latest  /collections
+        Go To  ${HOME_URL}${url}
+        ${tab}=  Get BoundingBox  .tabs a >> nth=0
+        ${search}=  Get BoundingBox  .search-form
+        Should Be True  abs(${tab}[x] - ${add_tab}[x]) < 1
+        Should Be True  abs(${tab}[y] - ${add_tab}[y]) < 1
+        ${page_width}=  Get Property  .top-bar  clientWidth
+        Should Be True  abs(${search}[x] + ${search}[width] / 2 - ${page_width} / 2) < 1
+        Should Be True  ${search}[y] > ${tab}[y] + ${tab}[height]
+    END
+
 Add link in the top bar opens the add page with tabs
     Go To  ${HOME_URL}/
     Get Element Count  .nav-right >> text=my photos  ==  0
@@ -100,10 +126,19 @@ Add link in the top bar opens the add page with tabs
     Get Url  ==  ${HOME_URL}/new_photo
     Get Text  .add-tabs a.selected  ==  photos
     Get Text  h1  ==  add new photo
+    ${photo_form}=  Get BoundingBox  .narrow h1
     Click  .add-tabs >> text=collections
     Get Url  ==  ${HOME_URL}/collection_draft
     Get Text  .add-tabs a.selected  ==  collections
     Get Text  h1  ==  new collection
+    # the tabs are in the middle and the two forms are in line
+    ${collection_form}=  Get BoundingBox  .collection-form-top h1
+    Should Be True  abs(${photo_form}[x] - ${collection_form}[x]) < 1
+    Should Be True  abs(${photo_form}[y] - ${collection_form}[y]) < 1
+    ${tabs}=  Get BoundingBox  .add-tabs a >> nth=0
+    ${last}=  Get BoundingBox  .add-tabs a >> nth=1
+    ${page_width}=  Get Property  .top-bar  clientWidth
+    Should Be True  abs(${tabs}[x] + ${last}[x] + ${last}[width] - ${page_width}) < 2
 
 User page shows statistics and photos of the user
     Add Photo  Lake at dawn

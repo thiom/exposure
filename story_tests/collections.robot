@@ -29,6 +29,27 @@ Open New Collection Form
 *** Test Cases ***
 User can create a collection
     Open New Collection Form
+    # the photos to pick from are centered on the page with a small plus sign
+    # on their right
+    ${photo}=  Get BoundingBox  .pick-row img >> nth=0
+    ${plus}=  Get BoundingBox  button.add-plus >> nth=0
+    ${page_width}=  Get Property  .top-bar  clientWidth
+    Should Be True  abs(${photo}[x] + ${photo}[width] / 2 - ${page_width} / 2) < 2
+    Should Be True  ${photo}[x] + ${photo}[width] < ${plus}[x]
+    Should Be True  abs(${plus}[width] - 2.8 * 16) < 1
+    # "in this collection" is as wide as the photos, and the "your photos"
+    # heading starts at their left edge
+    ${selected}=  Get BoundingBox  .in-collection
+    ${heading}=  Get BoundingBox  .your-photos h2
+    Should Be True  abs(${selected}[x] - ${photo}[x]) < 1
+    Should Be True  abs(${selected}[width] - ${photo}[width]) < 1
+    Should Be True  abs(${heading}[x] - ${photo}[x]) < 1
+    # the line above "your photos" is drawn with ::before, as wide as the photos
+    ${line}=  Evaluate JavaScript  .your-photos
+    ...  (e) => { const s = getComputedStyle(e, "::before"); const r = e.getBoundingClientRect();
+    ...  return [r.left + parseFloat(s.left), r.right - parseFloat(s.right)]; }
+    Should Be True  abs(${line}[0] - ${photo}[x]) < 1
+    Should Be True  abs(${line}[1] - ${photo}[x] - ${photo}[width]) < 1
     Fill Text  id=title  Night walks
     Click  button.add-plus >> nth=0
     Get Text  id=selected  *=  in this collection (1 / 50)

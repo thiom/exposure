@@ -9,12 +9,20 @@
 </head>
 
 <body class="{% block body_class %}{% endblock %}">
+  {# the link of the current section of the top bar is underlined #}
+  {% set endpoint = request.endpoint %}
+  {% set on_latest = endpoint in ["latest", "latest_collections"] %}
+  {% set draft = session.collection_draft %}
+  {% set on_add = endpoint == "new_photo" or
+                  (endpoint == "show_collection_draft" and draft and not draft.collection_id) %}
+  {% set on_own_page = endpoint in ["show_user", "show_user_collections"] and
+                       request.view_args.user_id == session.user_id %}
   <nav class="top-bar">
     <div class="nav-left">
     {% block nav_left %}
-      <a href="/latest">latest</a>
+      <a href="/latest"{% if on_latest %} aria-current="page"{% endif %}>latest</a>
       {% if session.user_id %}
-      <a href="/new_photo">add</a>
+      <a href="/new_photo"{% if on_add %} aria-current="page"{% endif %}>add</a>
       {% endif %}
     {% endblock %}
     </div>
@@ -24,7 +32,7 @@
     <div class="nav-right">
     {% block nav_right %}
       {% if session.user_id %}
-      <a href="/user/{{ session.user_id }}" title="your user page">{{ session.username }}</a>
+      <a href="/user/{{ session.user_id }}" title="your user page"{% if on_own_page %} aria-current="page"{% endif %}>{{ session.username }}</a>
       <a href="/logout">log out</a>
       {% else %}
       <a href="/register">sign up</a>

@@ -290,8 +290,11 @@ uudelleen.
   `collections` (uuden kokoelman lomake). Erillisiä my photos- ja my
   collections -sivuja ei ole, sillä oma käyttäjäsivu listaa omat kuvat ja
   kokoelmat.
-* Välilehdet ovat sivun vasemmassa yläreunassa kuten latest-sivulla, joten ne
-  pysyvät paikallaan, vaikka lomakkeiden leveydet eroavat.
+* Välilehdet ovat vaakasuunnassa sivun keskellä. Kokoelmalomakkeen yläosa
+  (otsikko, kuvaus ja painikkeet) on keskitetty samanlevyiseksi palstaksi
+  (26 rem) kuin kuvan lisäyslomake, joten kummankin välilehden lomake alkaa
+  samasta kohdasta. Kokoelman kuvat ja omien kuvien lista ovat sen alla
+  leveämmässä palstassa (60 rem), jotta kuvat näkyvät riittävän suurina.
 * Välilehdet ovat tavallisia reittejä eivätkä yksi `/add`-reitti, koska
   kokoelmalomake perustuu istunnossa olevaan luonnokseen (ks. luku 11).
   Olemassa olevan kokoelman muokkauksessa välilehtiä ei näytetä.
@@ -489,8 +492,10 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
   kuvauksesta. Tulokset sivutetaan, ja hakusana säilyy sivulinkeissä
   (`/collections/2?query=…`).
 * **Latest:** sivun yläreunassa on valinta `photos    collections`, ja valitun
-  alla on alaviiva. Molemmissa näkymissä on hakukenttä: photos-näkymän kenttä
-  hakee kuvia (`/search`), collections-näkymän kenttä kokoelmia.
+  alla on alaviiva. Valinta on vaakasuunnassa keskellä samassa kohdassa kuin
+  add-sivun välilehdet. Molemmissa näkymissä on valinnan alla keskitetty
+  hakukenttä (`.latest-top`): photos-näkymän kenttä hakee kuvia (`/search`),
+  collections-näkymän kenttä kokoelmia.
 * **Sivutus** (`pagination.html`): `LIMIT`/`OFFSET`, 20 kohdetta sivulla
   (`PAGE_SIZE`), järjestys `date_time_added DESC, id DESC`. Toissijainen
   järjestys `id`:n mukaan pitää järjestyksen vakaana, kun kaksi kohdetta on
@@ -505,6 +510,12 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
   (rekisteröitymissivulle) ja `log in`. Oikean reunan viimeinen linkki on
   aina `log in` tai `log out`, joten se pysyy samassa kohdassa.
   Kirjautumis- ja rekisteröintisivuilla on vain `exposure`.
+* **Nykyinen sivu yläpalkissa:** sen osion linkki, jolla käyttäjä on, on
+  alleviivattu kuten valittu välilehti: `latest` uusimpien kuvien ja
+  kokoelmien sivuilla, `add` add-sivun välilehdillä (ei olemassa olevan
+  kokoelman muokkauksessa) ja käyttäjänimi omalla käyttäjäsivulla. `layout.html`
+  päättelee osion reitin nimestä (`request.endpoint`), ja linkki merkitään
+  määreellä `aria-current="page"`, jonka myös ruudunlukijat tunnistavat.
 * **Sivupohjat:** yhteiset osat ovat omia tiedostojaan, jotka liitetään
   `include`-lauseella: `photo_list.html` (kuvalista),
   `collection_list.html` (kokoelmaruudukko), `photo_info.html` (kuvan
@@ -519,7 +530,15 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
   rivit ovat tasaisia. Kortissa on otsikko, kuvaus ja käyttäjäsivulla
   päiväys, latest-sivulla `by <username>`.
 * **Plus-painikkeet:** kokoelmalomakkeen kuvan lisäyspainike on CSS:llä
-  piirretty ohut plus-merkki (`::before`/`::after`).
+  piirretty ohut plus-merkki (`::before`/`::after`, 2.8 rem). Omien kuvien
+  listassa kuva on kolmipalstaisen ruudukon keskimmäisessä palstassa ja plus
+  oikeanpuoleisessa. Vasen palsta on yhtä leveä mutta tyhjä, joten kuva on
+  sivun keskellä. Plussan koko ja rako ovat `.collection-form`in
+  CSS-muuttujia (`--plus-size`, `--pick-gap`), ja niistä laskettu
+  `--pick-side` kaventaa `in this collection` -osion kuvien levyiseksi ja
+  siirtää `your photos` -otsikon kuvien vasemman reunan tasalle. `your
+  photos` -osion yläviiva piirretään `::before`-elementillä kuvien levyisenä,
+  koska itse osion on oltava täysleveä plus-merkkien vuoksi.
 * **Kokoelman sivu:** otsikko, kuvaus (enintään puoleen väliin kuvien
   leveydestä) ja omistajan `edit` ovat kuvien vasemman reunan tasalla, ja
   päiväys on viimeisen kuvan alla oikeassa reunassa.
@@ -562,6 +581,7 @@ Ilman skriptiä: `python3 -m unittest`.
 | `test_security.py` | Materiaalin osan 8 tietoturvaongelmat: CSRF-token vaaditaan kaikilla POST-reiteillä (puuttuva, väärä ja toisen istunnon token) ja on jokaisessa POST-lomakkeessa, SQL-injektioyritykset hauissa, tallennettavissa teksteissä ja kirjautumisessa, XSS-yritykset kuvauksessa, kommentissa, käyttäjänimessä ja hakusanassa, ei `safe`-filtteriä sivupohjissa, kuvan `Content-Type` |
 | `test_user_page.py` | Käyttäjäsivu: liittymispäivä, tilastot, luokittelujen jakauma, vain käyttäjän omat kohteet, sivutus, 404, linkit käyttäjäsivulle, escapointi |
 | `test_add_page.py` | Add-sivu: yläpalkin `add`-linkki, välilehdet, kirjautumisvaatimus, poistetut my photos- ja my collections -sivut |
+| `test_navigation.py` | Yläpalkin nykyisen sivun alleviivaus (latest, add, oma käyttäjäsivu, muut sivut) |
 | `test_errors.py` | Virhesivut (403 kirjautuneena ja ilman, 404, 405, 413, 500) |
 | `test_collections.py` | Luonti, luonnos (lisäys, poisto, järjestys, tekstin säilyminen), validointi ja rajat, pääsynhallinta, muokkaus, poisto, tyhjäksi jäävän kokoelman poisto, katselu, keskeneräisen luonnoksen säilyminen ja hylkäys (`cancel`), kokoelmarajan ilmoitus, käyttäjäsivun kokoelmakortit, latest-kokoelmat, sivutus ja haku |
 

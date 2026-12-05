@@ -33,7 +33,7 @@
     </div>
   </div>
 
-  <section id="selected" class="draft-section">
+  <section id="selected" class="draft-section in-collection">
     <h2>in this collection ({{ selected | length }} / {{ max_photos }})</h2>
     {% if selected %}
     <ol class="selected-photos">
@@ -56,7 +56,7 @@
     {% endif %}
   </section>
 
-  <section class="draft-section">
+  <section class="draft-section your-photos">
     <h2>your photos</h2>
     {% if available %}
     <div class="pick-list">
