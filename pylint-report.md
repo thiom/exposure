@@ -7,56 +7,58 @@ ajetaan oletusasetuksilla (pylint 4.1.4):
 $ pylint --rcfile=/dev/null *.py
 ************* Module app
 app.py:1:0: C0114: Missing module docstring (missing-module-docstring)
-app.py:25:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:29:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:35:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:41:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:48:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:56:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:64:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:68:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:71:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:90:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:95:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:99:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:27:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:31:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:37:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:43:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:50:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:58:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:66:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:70:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:73:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:92:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:98:0: C0116: Missing function or method docstring (missing-function-docstring)
 app.py:103:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:109:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:114:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:137:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:151:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:176:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:197:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:217:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:226:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:247:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:259:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:112:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:116:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:120:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:126:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:131:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:154:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:169:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:194:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:215:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:235:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:244:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:265:0: C0116: Missing function or method docstring (missing-function-docstring)
 app.py:277:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:277:0: R0912: Too many branches (15/12) (too-many-branches)
-app.py:329:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:357:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:367:8: R1705: Unnecessary "else" after "return", remove the "else" and de-indent the code inside it (no-else-return)
-app.py:357:0: R1710: Either all return statements in a function should return an expression, or none of them should. (inconsistent-return-statements)
-app.py:379:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:396:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:409:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:419:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:429:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:429:0: R0911: Too many return statements (8/6) (too-many-return-statements)
-app.py:480:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:493:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:521:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:552:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:573:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:596:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:607:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:618:8: R1705: Unnecessary "else" after "return", remove the "else" and de-indent the code inside it (no-else-return)
-app.py:607:0: R1710: Either all return statements in a function should return an expression, or none of them should. (inconsistent-return-statements)
+app.py:295:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:295:0: R0912: Too many branches (15/12) (too-many-branches)
+app.py:347:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:375:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:385:8: R1705: Unnecessary "else" after "return", remove the "else" and de-indent the code inside it (no-else-return)
+app.py:375:0: R1710: Either all return statements in a function should return an expression, or none of them should. (inconsistent-return-statements)
+app.py:397:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:414:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:427:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:437:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:447:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:447:0: R0911: Too many return statements (8/6) (too-many-return-statements)
+app.py:498:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:511:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:539:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:570:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:591:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:614:0: C0116: Missing function or method docstring (missing-function-docstring)
 app.py:625:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:629:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:655:0: C0116: Missing function or method docstring (missing-function-docstring)
-app.py:664:8: R1705: Unnecessary "else" after "return", remove the "else" and de-indent the code inside it (no-else-return)
-app.py:655:0: R1710: Either all return statements in a function should return an expression, or none of them should. (inconsistent-return-statements)
+app.py:636:8: R1705: Unnecessary "else" after "return", remove the "else" and de-indent the code inside it (no-else-return)
+app.py:625:0: R1710: Either all return statements in a function should return an expression, or none of them should. (inconsistent-return-statements)
+app.py:643:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:647:0: C0116: Missing function or method docstring (missing-function-docstring)
 app.py:673:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:682:8: R1705: Unnecessary "else" after "return", remove the "else" and de-indent the code inside it (no-else-return)
+app.py:673:0: R1710: Either all return statements in a function should return an expression, or none of them should. (inconsistent-return-statements)
+app.py:691:0: C0116: Missing function or method docstring (missing-function-docstring)
 ************* Module classes
 classes.py:1:0: C0114: Missing module docstring (missing-module-docstring)
 classes.py:3:0: C0116: Missing function or method docstring (missing-function-docstring)
@@ -127,12 +129,13 @@ tags.py:18:0: C0116: Missing function or method docstring (missing-function-docs
 tags.py:30:0: C0116: Missing function or method docstring (missing-function-docstring)
 tags.py:35:0: C0116: Missing function or method docstring (missing-function-docstring)
 tags.py:43:0: C0116: Missing function or method docstring (missing-function-docstring)
-tags.py:47:0: C0116: Missing function or method docstring (missing-function-docstring)
-tags.py:58:0: C0116: Missing function or method docstring (missing-function-docstring)
-tags.py:68:0: C0116: Missing function or method docstring (missing-function-docstring)
-tags.py:73:0: C0116: Missing function or method docstring (missing-function-docstring)
-tags.py:78:0: C0116: Missing function or method docstring (missing-function-docstring)
-tags.py:85:0: C0116: Missing function or method docstring (missing-function-docstring)
+tags.py:51:0: C0116: Missing function or method docstring (missing-function-docstring)
+tags.py:55:0: C0116: Missing function or method docstring (missing-function-docstring)
+tags.py:66:0: C0116: Missing function or method docstring (missing-function-docstring)
+tags.py:76:0: C0116: Missing function or method docstring (missing-function-docstring)
+tags.py:81:0: C0116: Missing function or method docstring (missing-function-docstring)
+tags.py:86:0: C0116: Missing function or method docstring (missing-function-docstring)
+tags.py:93:0: C0116: Missing function or method docstring (missing-function-docstring)
 ************* Module users
 users.py:1:0: C0114: Missing module docstring (missing-module-docstring)
 users.py:5:0: C0116: Missing function or method docstring (missing-function-docstring)
@@ -142,8 +145,8 @@ users.py:31:0: C0116: Missing function or method docstring (missing-function-doc
 users.py:46:0: C0116: Missing function or method docstring (missing-function-docstring)
 users.py:54:4: R1705: Unnecessary "else" after "return", remove the "else" and de-indent the code inside it (no-else-return)
 
------------------------------------
-Your code has been rated at 8.54/10
+------------------------------------------------------------------
+Your code has been rated at 8.53/10
 ```
 
 Raportti kattaa sovelluksen Python-tiedostot ja skriptin `seed.py`. Ilman
@@ -158,11 +161,11 @@ ole korjattu sovelluksessa.
 
 ## Docstring-ilmoitukset
 
-Suurin osa ilmoituksista (112 kpl) on seuraavan tyyppisiä:
+Suurin osa ilmoituksista (115 kpl) on seuraavan tyyppisiä:
 
 ```
 app.py:1:0: C0114: Missing module docstring (missing-module-docstring)
-app.py:25:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:27:0: C0116: Missing function or method docstring (missing-function-docstring)
 ```
 
 Ilmoitukset tarkoittavat, että moduuleissa ja funktioissa ei ole
@@ -178,7 +181,7 @@ kuvattu tarkemmin [arkkitehtuurikuvauksessa](docs/arkkitehtuurikuvaus/README.md)
 Raportissa on neljä seuraavanlaista ilmoitusta:
 
 ```
-app.py:367:8: R1705: Unnecessary "else" after "return", remove the "else" and de-indent the code inside it (no-else-return)
+app.py:385:8: R1705: Unnecessary "else" after "return", remove the "else" and de-indent the code inside it (no-else-return)
 ```
 
 Esimerkiksi kirjautumisen tarkistus `users.check_login` on seuraava:
@@ -202,7 +205,7 @@ painike tai kirjautumisen onnistuminen valitsee kahdesta ohjauksesta.
 Raportissa on kolme seuraavanlaista ilmoitusta:
 
 ```
-app.py:357:0: R1710: Either all return statements in a function should return an expression, or none of them should. (inconsistent-return-statements)
+app.py:375:0: R1710: Either all return statements in a function should return an expression, or none of them should. (inconsistent-return-statements)
 ```
 
 Ilmoitukset koskevat reittejä `remove_collection`, `remove_photo` ja `login`,
@@ -270,8 +273,8 @@ väliaikaiseen tietokantaansa.
 Raportissa on seuraavat kaksi ilmoitusta:
 
 ```
-app.py:277:0: R0912: Too many branches (15/12) (too-many-branches)
-app.py:429:0: R0911: Too many return statements (8/6) (too-many-return-statements)
+app.py:295:0: R0912: Too many branches (15/12) (too-many-branches)
+app.py:447:0: R0911: Too many return statements (8/6) (too-many-return-statements)
 ```
 
 Ensimmäinen ilmoitus koskee reittiä `update_collection_draft`, joka käsittelee

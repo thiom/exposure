@@ -32,13 +32,18 @@ Katso [arkkitehtuurikuvaus](docs/arkkitehtuurikuvaus/README.md).
   järjestyksessä.
 * Kuvat ja kokoelmat lisätään yläpalkin `add`-sivulta.
 * Käyttäjä näkee kaikkien käyttäjien uusimmat kuvat ja kokoelmat
-  (`latest`-sivu) sekä jokaisen tägin kuvat.
+  (`latest`-sivu) sekä jokaisen tägin kuvat. Uusimpien kuvien sivun
+  `all tags` -valikko näyttää kaikki tägit yleisimmästä alkaen.
+* Kuvan sivulla kuvan voi avata klikkaamalla koko ikkunan kokoiseksi.
 * Jokaisella käyttäjällä on käyttäjäsivu, joka näyttää tilastoja (mm. kuvien,
   kokoelmien ja kommenttien määrät sekä luokittelujen jakauman) ja käyttäjän
   kuvat ja kokoelmat.
 * Käyttäjä pystyy etsimään omia ja muiden käyttäjien kuvia kuvausten tai
   tägien perusteella sekä kokoelmia otsikon tai kuvauksen perusteella.
 * Pitkät listat ja hakutulokset on sivutettu (20 kohdetta sivulla).
+* Sivuston värit voi vaihtaa yläpalkista vaaleista (`light`) tummiin
+  (`dark`). Valinta tallentuu evästeeseen, eikä se vaadi kirjautumista.
+* Sovellus ei käytä JavaScriptiä.
 
 ## Sovelluksen asennus ja käynnistys
 
@@ -100,7 +105,8 @@ täyttää tyhjän tietokannan seuraavasti:
 | `photo_classes` | 200 000 |
 | `collections` / `collection_photos` | 10 000 / 100 000 |
 
-Tietokannan koko on noin 164 Mt, ja skriptin ajo kestää muutaman sekunnin.
+Tietokannan koko on noin 200 Mt (ilman indeksejä noin 164 Mt), ja skriptin
+ajo kestää alle 10 sekuntia.
 Kaikkien käyttäjien (`user1`–`user1000`) salasana on `secret-password`.
 
 Skriptiä ei kannata ajaa omaan tietokantaan, koska se vaatii tyhjän
@@ -123,14 +129,14 @@ sitten indeksien kanssa. Mittauskoodi ei ole repositoriossa.
 
 | Sivu | Ilman indeksejä | Indeksien kanssa |
 | --- | --- | --- |
-| `/latest` (uusimmat kuvat, sivu 1) | 0,060 s | 0,001 s |
-| `/latest/2500` (viimeinen sivu) | 0,111 s | 0,002 s |
+| `/latest` (uusimmat kuvat, sivu 1) | 0,177 s | 0,018 s |
+| `/latest/2500` (viimeinen sivu) | 0,212 s | 0,017 s |
 | `/photo/50000` (kuva ja sen kommentit) | 0,041 s | 0,001 s |
-| `/user/1` (käyttäjäsivu: tilastot ja kuvat) | 1,466 s | 0,001 s |
-| `/user/1/collections` | 1,423 s | 0,001 s |
-| `/tag/1` (tagin kuvat) | 0,021 s | 0,001 s |
-| `/collections` (uusimmat kokoelmat) | 0,029 s | 0,001 s |
-| `/search?query=photo 12345` (kuvahaku) | 0,226 s | 0,263 s |
+| `/user/1` (käyttäjäsivu: tilastot ja kuvat) | 1,408 s | 0,001 s |
+| `/user/1/collections` | 1,305 s | 0,002 s |
+| `/tag/1` (tagin kuvat) | 0,018 s | 0,002 s |
+| `/collections` (uusimmat kokoelmat) | 0,027 s | 0,001 s |
+| `/search?query=photo 12345` (kuvahaku) | 0,220 s | 0,231 s |
 
 * **Käyttäjäsivu** oli ilman indeksejä selvästi hitain. Sen tilastot laskevat
   käyttäjän kuviin saadut ja käyttäjän kirjoittamat kommentit. Ilman indeksejä
@@ -141,7 +147,11 @@ sitten indeksien kanssa. Mittauskoodi ei ole repositoriossa.
 * **Latest-sivut** järjestävät kuvat lisäysajan mukaan. Ilman indeksiä SQLite
   järjestää kaikki 100 000 kuvaa jokaisella latauksella. Indeksi
   `idx_photos_added` antaa kuvat valmiiksi järjestyksessä, joten sivu luetaan
-  suoraan indeksistä.
+  suoraan indeksistä. Lisäksi sivu laskee `all tags` -valikkoa varten jokaisen
+  tägin kuvien määrän (`tags.get_all_tags`). Indeksin `idx_tag_photos` ansiosta
+  laskenta lukee vain indeksiä eikä itse taulua, mutta se käy silti läpi kaikki
+  300 000 tägin ja kuvan yhteyttä. Siksi latest-sivu on indeksien kanssa
+  hieman muita sivuja hitaampi (noin 0,02 s).
 * **Kuvan sivu** hakee kuvan kommentit, mikä vaatii ilman indeksiä
   `idx_photo_comments` koko kommenttitaulun läpikäynnin.
 * **Kuvahaku** ei nopeutunut, koska se etsii hakusanaa mistä kohtaa tahansa

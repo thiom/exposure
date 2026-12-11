@@ -161,7 +161,7 @@ Indeksit:
 | --- | --- |
 | `idx_user_photos` (`photos.user_id`) | käyttäjäsivun kuvat, kuvamäärän raja |
 | `idx_photos_added` (`photos.date_time_added`) | latest-näkymä |
-| `idx_tag_photos` (`photo_tags.tag_id`) | tagin kuvat |
+| `idx_tag_photos` (`photo_tags.tag_id`) | tagin kuvat, tagien kuvamäärät (`all tags`) |
 | `idx_photo_classes` (`photo_classes.photo_id`) | kuvan luokittelut |
 | `idx_photo_comments` (`comments.photo_id`) | kuvan kommentit |
 | `idx_user_comments` (`comments.user_id`) | käyttäjäsivun kirjoitettujen kommenttien määrä |
@@ -196,7 +196,7 @@ käyttäjän (muuten 403, olematon kohde 404).
 | --- | --- | --- | --- |
 | `/` | GET | – | Etusivu: hakukenttä keskellä |
 | `/search?query=`, `/search/<page>?query=` | GET | – | Kuvahaku, 20 sivulla. Tyhjä haku ohjaa `/`:hen. Jos tuloksia ei ole, näytetään etusivu ilmoituksella `No photos found` |
-| `/latest`, `/latest/<page>` | GET | – | Uusimmat kuvat, 20 sivulla |
+| `/latest`, `/latest/<page>` | GET | – | Uusimmat kuvat, 20 sivulla, ja `all tags` -valikko |
 | `/collections`, `/collections/<page>` | GET | – | Uusimmat kokoelmat, 20 sivulla. `?query=` hakee kokoelmia |
 | `/photo/<id>` | GET | – | Yhden kuvan näkymä. `?back=` kertoo, mihin back-painike palaa |
 | `/image/<id>` | GET | – | Kuvadata (`image/jpeg`) |
@@ -221,6 +221,7 @@ käyttäjän (muuten 403, olematon kohde 404).
 | `/create` | POST | – | Luo käyttäjän, kirjaa sisään ja ohjaa `/`:hen |
 | `/login` | GET / POST | – | Kirjautumislomake / kirjautuminen |
 | `/logout` | GET | – | Kirjaa ulos ja ohjaa `/`:hen |
+| `/theme/<theme>` | GET | – | Tallentaa teeman (`light` tai `dark`) evästeeseen ja palaa sivulle `?next=`. Tuntematon teema antaa 404 |
 
 Sivutetuilla reiteillä liian pieni sivunumero ohjaa sivulle 1 ja liian suuri
 viimeiselle sivulle. Kuva- ja kokoelmahaun hakusana säilyy ohjauksessa.
@@ -249,7 +250,8 @@ uudelleen.
   `username` ja `csrf_token` sekä tarvittaessa kokoelman luonnos
   `collection_draft` (ks. luku 11). Kirjautuminen ja uloskirjautuminen
   poistavat luonnoksen, jotta se ei siirry toiselle käyttäjälle samassa
-  selaimessa.
+  selaimessa. Teema on omassa evästeessään `theme` eikä istunnossa, joten se
+  säilyy uloskirjautumisen yli (ks. luku 13).
 * **Pääsynhallinta:** `require_login()` vastaa kirjautumattomalle 403, kuten
   esimerkkisovelluksessa. Kirjautumista vaativia sivuja ei näytetä
   kirjautumattomalle yläpalkissa. Omistajuus tarkistetaan funktioilla
@@ -370,9 +372,22 @@ uudelleen.
 
 ### Yhden kuvan näkymä (`/photo/<id>`)
 
-* Kuva on vasemmalla ja oikeassa palstassa kuvan yläreunasta alkaen `back`,
-  kuvaus, tiedot, luokittelut, kuvaaja (`by`), lisäysaika ja tagit. Omistaja näkee lisäksi
-  `edit`-painikkeen. Kommentit ovat kuvan alla (ks. luku 10).
+* Kuva on sivun keskellä, ja se on leveämpi kuin sen alla oleva sisältö:
+  enintään 90 rem tai ikkunan levyinen sivun reunan välejä lukuun ottamatta.
+  Kuvan alla on samanlevyinen tieto-osio: vasemmalla kuvaus ja oikealla
+  `back` sekä omistajalle `edit` (samanlevyiset painikkeet), niiden alla
+  kuvan tiedot, luokittelut, kuvaaja (`by`) ja lisäysaika ruudukkona, jossa
+  nimi on arvon yläpuolella (`repeat(auto-fill, minmax(9rem, 1fr))`). Näin
+  tiedot vievät vain pari riviä. Tietojen alla kapeammassa 65 rem:n
+  palstassa ovat kommentit (ks. luku 10) ja niiden oikealla puolella tagit.
+  Kapealla näytöllä kaikki on allekkain, ja tagit ovat ennen kommentteja.
+* **Kuva koko ikkunan kokoisena:** kuvaa klikkaamalla se avautuu koko
+  ikkunan kokoisena ja kokonaan näkyvissä (`object-fit: contain`), ja
+  uudelleen klikkaamalla se sulkeutuu. Toteutus ei käytä JavaScriptiä: kuva on
+  linkki osoitteeseen `#full`, ja CSS:n `:target` näyttää kiinteästi
+  sijoitetun elementin `#full`, kun osoite päättyy siihen. Sulkeminen on linkki
+  `#`, joten sivu palaa yläreunaan. Myös selaimen paluu sulkee kuvan. Esc ei
+  sulje kuvaa, koska se vaatisi JavaScriptiä.
 * **Back-painike:** listausten kuvalinkit vievät mukanaan oman osoitteensa
   (`?back=/latest/2`), joten back palaa samalle sivulle ja samaan hakuun.
   `get_back_url()` hyväksyy vain sovelluksen sisäiset polut: osoitteen on
@@ -382,9 +397,12 @@ uudelleen.
 
 ### Muokkaus ja poisto
 
-* Muokkausnäkymä on muuten sama kuin kuvan näkymä, mutta tietojen alla on
-  lomake kuvaukselle, luokitteluille ja tiedoille sekä painikkeet `edit tags` ja
-  `delete photo`. Itse kuvatiedostoa ei voi vaihtaa.
+* Muokkausnäkymässä kuva ja sen alla kommentit ovat vasemmalla, ja oikeassa
+  17 rem:n palstassa ovat `back`, kuvan tiedot (`photo_info.html`), tagit
+  (`photo_tags.html`) sekä lomake kuvaukselle, luokitteluille ja tiedoille ja
+  painikkeet `edit tags` ja `delete photo`. Lomakkeet tarvitsevat oman
+  palstansa, joten näkymä ei ole samanlainen kuin kuvan näkymä. Itse
+  kuvatiedostoa ei voi vaihtaa.
 * Poisto kysyy vahvistuksen omalla sivullaan. Jos kuva on jonkin kokoelman
   ainoa kuva, vahvistussivu luettelee kokoelmat, jotka poistuvat samalla.
 
@@ -413,6 +431,11 @@ uudelleen.
   SQLitessä ei ole valmista sumeaa hakua.
 * Tagit ovat aina linkkejä sivulle `/tag/<id>`, jolla näkyvät kaikki tagin
   kuvat uusin ensin.
+* **Kaikki tagit** (`get_all_tags`): uusimpien kuvien sivun `all tags`
+  -valikko näyttää kaikki tagit ja niiden kuvien määrän yleisimmästä alkaen
+  (samat määrät aakkosjärjestyksessä). Määrät lasketaan yhdellä kyselyllä
+  (`GROUP BY tags.id`, `ORDER BY photo_count DESC, tags.title`), ja vain
+  käytössä olevat tagit tulevat mukaan, koska käyttämättömät poistetaan.
 
 ## 10. Kommentit
 
@@ -423,8 +446,9 @@ uudelleen.
   403, koska lomakkeen `maxlength` estää sen tavallisessa käytössä.
   Kuvassa voi olla enintään 100 kommenttia, minkä jälkeen lomake korvataan
   ilmoituksella.
-* Kommentit näytetään kuvan alla lähetysjärjestyksessä kirjoittajan ja ajan
-  kanssa. Rivinvaihdot säilyvät (`white-space: pre-line`), mutta HTML
+* Kommentit näytetään kuvan ja sen tietojen alla lähetysjärjestyksessä
+  kirjoittajan ja ajan kanssa. Otsikon `comments` ja ensimmäisen kommentin
+  välissä ei ole viivaa, kommenttien välissä on. Rivinvaihdot säilyvät (`white-space: pre-line`), mutta HTML
   escapoidaan kuten kaikki käyttäjän syöte.
 * Lähetyksen jälkeen palataan samaan näkymään kohtaan `#comments`: kuvan
   näkymässä `back`-osoite säilyy, ja muokkausnäkymästä lähetetty kommentti
@@ -494,11 +518,19 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
 * **Kokoelmahaku** (`/collections?query=`): sama `LIKE`-haku otsikosta ja
   kuvauksesta. Tulokset sivutetaan, ja hakusana säilyy sivulinkeissä
   (`/collections/2?query=…`).
-* **Latest:** sivun yläreunassa on valinta `photos    collections`, ja valitun
-  alla on alaviiva. Valinta on vaakasuunnassa keskellä samassa kohdassa kuin
-  add-sivun välilehdet. Molemmissa näkymissä on valinnan alla keskitetty
-  hakukenttä (`.latest-top`): photos-näkymän kenttä hakee kuvia (`/search`),
-  collections-näkymän kenttä kokoelmia.
+* **Latest:** valinta `photos    collections` on yläpalkin keskellä, ja
+  valitun alla on alaviiva (ks. luku 13). Molemmissa näkymissä on yläpalkin
+  alla keskitetty hakukenttä (`.latest-top`): photos-näkymän kenttä hakee
+  kuvia (`/search`), collections-näkymän kenttä kokoelmia.
+* **All tags:** photos-näkymässä hakukentän oikealla puolella on
+  pudotusvalikko `all tags`, joka avaa sen alle laatikon kaikista tageista
+  (ks. luku 9). Valikko on HTML:n `<details>`/`<summary>`-elementti, joka
+  avautuu ja sulkeutuu ilman JavaScriptiä. Painike näyttää samalta kuin
+  bibtexgen-projektissa: teksti ja pieni nuoli, joka osoittaa ylös valikon
+  ollessa auki. Laatikko on sivun päällä (`position: absolute`), joten sivu ei
+  siirry, ja se vierittyy, jos tageja on paljon. Hakukenttä pysyy sivun
+  keskellä, koska rivi on kolmipalstainen ruudukko (tyhjä, hakukenttä,
+  valikko). Kapealla näytöllä valikko on hakukentän alla.
 * **Sivutus** (`pagination.html`): `LIMIT`/`OFFSET`, 20 kohdetta sivulla
   (`PAGE_SIZE`), järjestys `date_time_added DESC, id DESC`. Toissijainen
   järjestys `id`:n mukaan pitää järjestyksen vakaana, kun kaksi kohdetta on
@@ -506,13 +538,18 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
 
 ## 13. Käyttöliittymä
 
-* **Yläpalkki** (`layout.html`, lohkot `nav_left` ja `nav_right`): vasemmassa
+* **Yläpalkki** (`layout.html`, lohkot `nav_left`, `nav_center` ja `nav_right`): vasemmassa
   reunassa `exposure` (etusivulle), sen oikealla puolella `latest` ja
   kirjautuneelle sen oikealla puolella `add` (add-sivulle), ja oikealla kirjautuneelle oma
   käyttäjänimi (linkki omalle käyttäjäsivulle) ja `log out`, kirjautumattomalle `sign up`
   (rekisteröitymissivulle) ja `log in`. Oikean reunan viimeinen linkki on
-  aina `log in` tai `log out`, joten se pysyy samassa kohdassa.
-  Kirjautumis- ja rekisteröintisivuilla on vain `exposure`.
+  aina `log in` tai `log out`, joten se pysyy samassa kohdassa. Keskellä
+  (`nav_center`) ovat latest- ja add-sivujen välilehdet `photos` ja
+  `collections` samankokoisella tekstillä kuin yläpalkin muut linkit.
+  Yläpalkki on kolmipalstainen ruudukko (`1fr auto 1fr`), joten välilehdet
+  ovat aina sivun keskellä. Kapealla näytöllä linkit rivittyvät, käyttäjän
+  linkit pysyvät oikeassa reunassa ja välilehdet ovat omalla rivillään.
+  Kirjautumis- ja rekisteröintisivuilla on vain `exposure` ja `light / dark`.
 * **Teema:** yläpalkin oikealla puolella, käyttäjänimen (tai `sign up`
   -linkin) vasemmalla puolella, ovat linkit `light / dark`, joista valittu on
   alleviivattu. Linkki (`/theme/<teema>?next=<sivu>`) tallentaa valinnan
@@ -530,12 +567,12 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
 * **Sivupohjat:** yhteiset osat ovat omia tiedostojaan, jotka liitetään
   `include`-lauseella: `photo_list.html` (kuvalista),
   `collection_list.html` (kokoelmaruudukko), `photo_info.html` (kuvan
-  tiedot), `photo_details_form.html` (kameratietojen kentät),
+  kuvaus ja tiedot), `photo_tags.html` (kuvan tagit),
+  `photo_details_form.html` (kameratietojen kentät),
   `photo_classes_form.html` (luokittelujen valintaruudut), `comments.html`,
-  `pagination.html`, `latest_tabs.html` sekä hakulomakkeet.
+  `pagination.html`, `latest_tabs.html`, `add_tabs.html` sekä hakulomakkeet.
 * **Kuvalistat:** kuvat ovat allekkain koko 60 rem:n palstan levyisinä.
-  Yhden kuvan näkymässä kuva on leveämpi ja tiedot ovat sen oikealla puolella
-  17 rem:n palstassa.
+  Yhden kuvan näkymä on kuvattu luvussa 8.
 * **Kokoelmalistat:** kaksi saraketta, ja jos kokoelmia on vain yksi, se on
   keskellä. Kansikuvat rajataan suhteeseen 3:2 (`object-fit: cover`), jotta
   rivit ovat tasaisia. Kortissa on otsikko, kuvaus ja käyttäjäsivulla
@@ -553,7 +590,8 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
 * **Kokoelman sivu:** otsikko, kuvaus (enintään puoleen väliin kuvien
   leveydestä) ja omistajan `edit` ovat kuvien vasemman reunan tasalla, ja
   päiväys on viimeisen kuvan alla oikeassa reunassa.
-* **Tyylit:** värit ja reunan väli (`--edge`) ovat CSS-muuttujia. Fonttina on
+* **Tyylit:** värit ja reunan väli (`--edge`) ovat CSS-muuttujia, joten tumma
+  teema vaihtaa vain muuttujien arvot. Fonttina on
   Helvetica-tyyppinen järjestelmäfontti (`"Helvetica Neue", Helvetica, Arial`).
   Alle 700 px:n leveydellä palstat pinoutuvat allekkain ja reunan väli
   pienenee.
@@ -586,13 +624,14 @@ Ilman skriptiä: `python3 -m unittest`.
 | `test_photos.py` | Kuvan lisäys (pääte, koko, JPEG-tunniste, kuvaus, 500 kuvan raja, oikea testikuva), kuvadatan palautus, näyttö, muokkaus, poisto, omistajuus, CSRF, latest-sivutus, add-sivun kuvarajan ilmoitus, back-painike ja sen osoitteen rajaus |
 | `test_details.py` | Kameratietojen jäsennys ja rajat, virheilmoitukset, näyttömuotoilu (mm, f/, 1/x s), lisäys ja muokkaus, näkyvyys vain kuvan sivulla, kurssiohjeen testiarvot |
 | `test_classes.py` | Luokittelut tietokannassa ja lomakkeissa, lisäys ja muokkaus, valinnaisuus, toistot, epäkelvot arvot, omistajuus, näyttö kuvan sivulla, poisto kuvan mukana |
-| `test_tags.py` | Normalisointi, pilkkulista, sama nimi = sama tagi, sumea haku, lisäys ja poisto, 20 tagin raja, käyttämättömien tagien poisto, tagisivu ja sen sivutus |
+| `test_tags.py` | Normalisointi, pilkkulista, sama nimi = sama tagi, sumea haku, lisäys ja poisto, 20 tagin raja, käyttämättömien tagien poisto, tagisivu ja sen sivutus, `all tags` -valikon järjestys ja linkit |
 | `test_search.py` | Etusivun hakulomake, haku kuvauksesta ja tageista, usean tagin kautta osuva kuva näkyy kerran, haku ilman kirjautumista, tyhjä ja tulokseton haku, SQL-erikoismerkit hakusanassa, sivutus (sivujen sisältö, sivunumeron rajat, hakusanan säilyminen, kerran laskettava kuva, back-painike) |
 | `test_comments.py` | Kommentointi omiin ja muiden kuviin, järjestys, pituus, 100 kommentin raja, kirjautumis- ja CSRF-vaatimus, escapointi, paluuosoitteet, poisto kuvan mukana |
 | `test_security.py` | Materiaalin osan 8 tietoturvaongelmat: CSRF-token vaaditaan kaikilla POST-reiteillä (puuttuva, väärä ja toisen istunnon token) ja on jokaisessa POST-lomakkeessa, SQL-injektioyritykset hauissa, tallennettavissa teksteissä ja kirjautumisessa, XSS-yritykset kuvauksessa, kommentissa, käyttäjänimessä ja hakusanassa, ei `safe`-filtteriä sivupohjissa, kuvan `Content-Type` |
 | `test_user_page.py` | Käyttäjäsivu: liittymispäivä, tilastot, luokittelujen jakauma, vain käyttäjän omat kohteet, sivutus, 404, linkit käyttäjäsivulle, escapointi |
 | `test_add_page.py` | Add-sivu: yläpalkin `add`-linkki, välilehdet, kirjautumisvaatimus, poistetut my photos- ja my collections -sivut |
 | `test_navigation.py` | Yläpalkin nykyisen sivun alleviivaus (latest, add, oma käyttäjäsivu, muut sivut) |
+| `test_theme.py` | Oletusteema, teeman tallennus evästeeseen ja näkyminen kaikilla sivuilla, valitun teeman alleviivaus, tuntematon teema, paluuosoitteen rajaus |
 | `test_errors.py` | Virhesivut (403 kirjautuneena ja ilman, 404, 405, 413, 500) |
 | `test_collections.py` | Luonti, luonnos (lisäys, poisto, järjestys, tekstin säilyminen), validointi ja rajat, pääsynhallinta, muokkaus, poisto, tyhjäksi jäävän kokoelman poisto, katselu, keskeneräisen luonnoksen säilyminen ja hylkäys (`cancel`), kokoelmarajan ilmoitus, käyttäjäsivun kokoelmakortit, latest-kokoelmat, sivutus ja haku |
 
@@ -620,7 +659,7 @@ painikkeita. Rakenne on sama kuin bibtexgen-projektissa.
 | --- | --- |
 | `resource.robot` | Yhteiset muuttujat ja avainsanat: selaimen avaus, tietokannan nollaus, rekisteröinti, kirjautuminen, kuvan lisäys |
 | `login.robot` | Rekisteröinti, varattu tunnus, eri salasanat, siirtyminen rekisteröintisivulta kirjautumissivulle, väärä salasana (syötteet säilyvät kentissä), kirjautuminen ja uloskirjautuminen |
-| `photos.robot` | Kuvan lisäys tietoineen ja tageineen, kuvauksen muokkaus, kuvan poisto, haku ja back-painike, haun sivutus ja paluu samalle sivulle, luokittelut, käyttäjäsivu, add-sivun välilehdet |
+| `photos.robot` | Kuvan lisäys tietoineen ja tageineen, kuvauksen muokkaus, kuvan avaaminen koko ikkunan kokoiseksi ja sulkeminen, kuvan poisto, haku ja back-painike, haun sivutus ja paluu samalle sivulle, luokittelut, yläpalkin alleviivaus, `all tags` -valikko, teeman vaihto, käyttäjäsivu, add-sivun välilehdet |
 | `comments.robot` | Toisen käyttäjän kuvan kommentointi, kirjautumattoman käyttäjän `log in to comment` |
 | `collections.robot` | Kokoelman luonti add-sivulta plus-painikkeilla, keskeneräisen luonnoksen säilyminen välilehteä vaihdettaessa ja `cancel`, luonti ilman kuvia, järjestyksen ja otsikon muutos, näkyminen latest-sivulla ja haussa, kokoelman poisto |
 
@@ -670,7 +709,7 @@ Lisäksi reittien sallittua haarojen, `return`-lauseiden ja parametrien määrä
 on nostettu hieman (15, 8 ja 6), koska lomakereitit tarkistavat useita kenttiä.
 Rivin enimmäispituus on oletuksen mukainen 100 merkkiä. Koodi saa nykyisillä
 asetuksilla arvosanan 10/10. Juuren `pylint-report.md` näyttää Pylintin palautteen
-oletusasetuksilla (`pylint --rcfile=/dev/null *.py`, 8.54/10) ja perustelee
+oletusasetuksilla (`pylint --rcfile=/dev/null *.py`, 8.53/10) ja perustelee
 jokaisen ilmoituksen.
 
 ### GitHub Actions
@@ -694,7 +733,9 @@ Keskeiset valinnat koottuna. Yksityiskohdat ovat viitatuissa luvuissa.
 **Yleiset**
 
 * Ei JavaScriptiä: kaikki vuorovaikutus on linkkejä ja lomakkeita (luvut 9 ja
-  11).
+  11). Pudotusvalikko on `<details>`-elementti (luku 12), koko ikkunan kuva
+  CSS:n `:target` (luku 8) ja teeman vaihto linkki, joka asettaa evästeen
+  (luku 13).
 * Kuvat tallennetaan tietokantaan `BLOB`-sarakkeeseen eikä tiedostoina (luku 5).
 * Poistot tehdään sovelluksessa käsin eikä `ON DELETE CASCADE` -määreillä,
   jotta käyttämättömät tagit ja tyhjät kokoelmat siivotaan samalla (luku 5).
