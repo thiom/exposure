@@ -14,6 +14,8 @@ import photos
 import tags
 import users
 
+THEMES = ["light", "dark"]
+THEME_COOKIE_AGE = 365 * 24 * 60 * 60
 MAX_IMAGE_SIZE = 50 * 1024 * 1024
 MAX_PHOTOS_PER_USER = 500
 PAGE_SIZE = 20
@@ -90,6 +92,21 @@ ERROR_MESSAGES = {
 def show_error(error):
     message = ERROR_MESSAGES.get(error.code, "Something went wrong.")
     return render_template("error.html", code=error.code, message=message), error.code
+
+# the colors of the pages: the theme chosen in the top bar is kept in a cookie
+@app.context_processor
+def theme_of_page():
+    theme = request.cookies.get("theme")
+    return {"themes": THEMES, "theme": theme if theme in THEMES else THEMES[0]}
+
+@app.route("/theme/<theme>")
+def set_theme(theme):
+    if theme not in THEMES:
+        abort(404)
+    response = redirect(get_back_url(request.args.get("next", "/")))
+    response.set_cookie("theme", theme, max_age=THEME_COOKIE_AGE, httponly=True,
+                        samesite="Lax")
+    return response
 
 @app.template_filter()
 def show_date(date_time):

@@ -176,7 +176,7 @@ class TestLogin(BaseTestCase):
         self.login("maija")
         data = self.client.get("/").data.decode()
         right = data[data.index('class="nav-right"'):data.index("</nav>")]
-        left = data[data.index('class="nav-left"'):data.index('class="nav-center"')]
+        left = data[data.index('class="nav-left"'):data.index('class="nav-right"')]
         self.assertIn('href="/latest"', left)
         self.assertLess(left.index('href="/latest"'), left.index('href="/new_photo"'))
         self.assertNotIn('href="/new_photo"', right)

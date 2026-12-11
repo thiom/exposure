@@ -2,11 +2,14 @@
 
 {% block title %}Latest photos{% endblock %}
 
+{% block nav_center %}
+{% with selected = "photos" %}
+{% include "latest_tabs.html" %}
+{% endwith %}
+{% endblock %}
+
 {% block content %}
 <div class="page-top latest-top">
-  {% with selected = "photos" %}
-  {% include "latest_tabs.html" %}
-  {% endwith %}
   <div class="search-row">
     {% with compact = True, query = "" %}
     {% include "search_form.html" %}

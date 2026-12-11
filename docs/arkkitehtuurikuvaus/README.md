@@ -290,7 +290,10 @@ uudelleen.
   `collections` (uuden kokoelman lomake). Erillisiä my photos- ja my
   collections -sivuja ei ole, sillä oma käyttäjäsivu listaa omat kuvat ja
   kokoelmat.
-* Välilehdet ovat vaakasuunnassa sivun keskellä. Kokoelmalomakkeen yläosa
+* Välilehdet ovat yläpalkin keskellä (`layout.html`:n lohko `nav_center`)
+  samankokoisella tekstillä kuin yläpalkin muut linkit; samoin latest-sivun
+  välilehdet `photos` ja `collections`. Kapealla näytöllä välilehdet ovat
+  yläpalkin muiden linkkien alla omalla rivillään. Kokoelmalomakkeen yläosa
   (otsikko, kuvaus ja painikkeet) on keskitetty samanlevyiseksi palstaksi
   (26 rem) kuin kuvan lisäyslomake, joten kummankin välilehden lomake alkaa
   samasta kohdasta. Kokoelman kuvat ja omien kuvien lista ovat sen alla
@@ -503,13 +506,21 @@ listauksesta. Ilman JavaScriptiä jokainen painallus on lomakkeen lähetys, jote
 
 ## 13. Käyttöliittymä
 
-* **Yläpalkki** (`layout.html`, lohkot `nav_left` ja `nav_right`): vasemmalla
-  `latest` ja kirjautuneelle sen oikealla puolella `add` (add-sivulle),
-  keskellä `exposure` (etusivulle) ja oikealla kirjautuneelle oma
+* **Yläpalkki** (`layout.html`, lohkot `nav_left` ja `nav_right`): vasemmassa
+  reunassa `exposure` (etusivulle), sen oikealla puolella `latest` ja
+  kirjautuneelle sen oikealla puolella `add` (add-sivulle), ja oikealla kirjautuneelle oma
   käyttäjänimi (linkki omalle käyttäjäsivulle) ja `log out`, kirjautumattomalle `sign up`
   (rekisteröitymissivulle) ja `log in`. Oikean reunan viimeinen linkki on
   aina `log in` tai `log out`, joten se pysyy samassa kohdassa.
   Kirjautumis- ja rekisteröintisivuilla on vain `exposure`.
+* **Teema:** yläpalkin oikealla puolella, käyttäjänimen (tai `sign up`
+  -linkin) vasemmalla puolella, ovat linkit `light / dark`, joista valittu on
+  alleviivattu. Linkki (`/theme/<teema>?next=<sivu>`) tallentaa valinnan
+  evästeeseen `theme` vuodeksi ja palaa samalle sivulle; `next` hyväksytään vain
+  sovelluksen omana osoitteena (`get_back_url`). `layout.html` asettaa teeman
+  `<html>`-elementin määreeseen `data-theme`, ja tumman teeman värit
+  (`:root[data-theme="dark"]` tiedostossa `main.css`) korvaavat vaaleat
+  CSS-muuttujat. Teema toimii ilman JavaScriptiä ja myös kirjautumattomalla.
 * **Nykyinen sivu yläpalkissa:** sen osion linkki, jolla käyttäjä on, on
   alleviivattu kuten valittu välilehti: `latest` uusimpien kuvien ja
   kokoelmien sivuilla, `add` add-sivun välilehdillä (ei olemassa olevan

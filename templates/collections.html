@@ -2,11 +2,14 @@
 
 {% block title %}Latest collections{% endblock %}
 
+{% block nav_center %}
+{% with selected = "collections" %}
+{% include "latest_tabs.html" %}
+{% endwith %}
+{% endblock %}
+
 {% block content %}
 <div class="page-top latest-top">
-  {% with selected = "collections" %}
-  {% include "latest_tabs.html" %}
-  {% endwith %}
   {% include "collection_search_form.html" %}
 </div>
 

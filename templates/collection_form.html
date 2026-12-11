@@ -2,14 +2,15 @@
 
 {% block title %}{% if draft.collection_id %}Edit collection{% else %}New collection{% endif %}{% endblock %}
 
-{% block content %}
+{% block nav_center %}
 {% if not draft.collection_id %}
-<div class="page-top">
-  {% with selected = "collections" %}
-  {% include "add_tabs.html" %}
-  {% endwith %}
-</div>
+{% with selected = "collections" %}
+{% include "add_tabs.html" %}
+{% endwith %}
 {% endif %}
+{% endblock %}
+
+{% block content %}
 <form action="/update_collection_draft" method="post" class="collection-form">
   <div class="collection-form-top form">
     <h1>{% if draft.collection_id %}edit collection{% else %}new collection{% endif %}</h1>

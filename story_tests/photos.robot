@@ -155,6 +155,27 @@ All tags opens a box of all tags below the search, the most common first
     Click  .all-tags summary
     Get Element States  .all-tags-box  contains  hidden
 
+Dark theme is chosen in the top bar and stays on other pages
+    Go To  ${HOME_URL}/latest
+    ${theme}=  Get Element  .themes
+    ${user}=  Get Element  .nav-right >> text=maija
+    ${theme_box}=  Get BoundingBox  ${theme}
+    ${user_box}=  Get BoundingBox  ${user}
+    Should Be True  ${theme_box}[x] + ${theme_box}[width] < ${user_box}[x]
+    Get Style  .themes >> text=light  text-decoration-line  ==  underline
+    Get Style  .themes >> text=dark  text-decoration-line  ==  none
+    ${light_background}=  Get Style  body  background-color
+    Click  .themes >> text=dark
+    Get Url  ==  ${HOME_URL}/latest
+    Get Style  .themes >> text=dark  text-decoration-line  ==  underline
+    Get Style  .themes >> text=light  text-decoration-line  ==  none
+    ${dark_background}=  Get Style  body  background-color
+    Should Not Be Equal  ${light_background}  ${dark_background}
+    Click  .nav-left >> text=add
+    Get Style  body  background-color  ==  ${dark_background}
+    Click  .themes >> text=light
+    Get Style  body  background-color  ==  ${light_background}
+
 Add link in the top bar opens the add page with tabs
     Go To  ${HOME_URL}/
     Get Element Count  .nav-right >> text=my photos  ==  0

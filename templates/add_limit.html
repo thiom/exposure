@@ -2,9 +2,10 @@
 
 {% block title %}Add{% endblock %}
 
+{% block nav_center %}
+{% include "add_tabs.html" %}
+{% endblock %}
+
 {% block content %}
-<div class="page-top">
-  {% include "add_tabs.html" %}
-</div>
 <p class="empty">{{ message }}</p>
 {% endblock %}

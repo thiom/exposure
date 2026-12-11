@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="{{ theme }}">
 
 <head>
   <meta charset="utf-8" />
@@ -19,6 +19,7 @@
                        request.view_args.user_id == session.user_id %}
   <nav class="top-bar">
     <div class="nav-left">
+      <a href="/" class="brand">exposure</a>
     {% block nav_left %}
       <a href="/latest"{% if on_latest %} aria-current="page"{% endif %}>latest</a>
       {% if session.user_id %}
@@ -26,10 +27,20 @@
       {% endif %}
     {% endblock %}
     </div>
+    {# the tabs of the latest and add pages #}
     <div class="nav-center">
-      <a href="/" class="brand">exposure</a>
+    {% block nav_center %}{% endblock %}
     </div>
     <div class="nav-right">
+      {# light / dark: the chosen theme is underlined; after choosing, the user
+         returns to the same page (a page shown after a form returns to /) #}
+      {% set theme_next = request.full_path if request.method == "GET" else "/" %}
+      <span class="themes">
+        {% for name in themes %}
+        {% if not loop.first %}<span class="muted">/</span>{% endif %}
+        <a href="/theme/{{ name }}?{{ {'next': theme_next} | urlencode }}"{% if name == theme %} aria-current="true"{% endif %}>{{ name }}</a>
+        {% endfor %}
+      </span>
     {% block nav_right %}
       {% if session.user_id %}
       <a href="/user/{{ session.user_id }}" title="your user page"{% if on_own_page %} aria-current="page"{% endif %}>{{ session.username }}</a>

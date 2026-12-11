@@ -7,7 +7,7 @@ class TestAddPage(BaseTestCase):
 
     def test_add_link_opens_photo_tab(self):
         data = self.client.get("/").data.decode()
-        left = data[data.index('class="nav-left"'):data.index('class="nav-center"')]
+        left = data[data.index('class="nav-left"'):data.index('class="nav-right"')]
         self.assertIn('<a href="/new_photo">add</a>', left)
 
         response = self.client.get("/new_photo")
