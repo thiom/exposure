@@ -11,6 +11,7 @@
   <aside class="photo-info">
     <a href="/photo/{{ photo.id }}" class="button">back</a>
     {% include "photo_info.html" %}
+    {% include "photo_tags.html" %}
 
     <form action="/update_photo" method="post" class="form">
       <p>

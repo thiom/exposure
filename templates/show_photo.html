@@ -3,17 +3,25 @@
 {% block title %}Photo{% endblock %}
 
 {% block content %}
-<div class="photo-view">
-  <div class="photo-image">
-    <img src="/image/{{ photo.id }}" alt="{{ photo.description }}" />
-    {% include "comments.html" %}
-  </div>
-  <aside class="photo-info">
-    <a href="{{ back }}" class="button">back</a>
+<div class="photo-page">
+  <img src="/image/{{ photo.id }}" alt="{{ photo.description }}" class="photo-main" />
+  <section class="photo-info">
+    <div class="photo-actions">
+      <a href="{{ back }}" class="button">back</a>
+      {% if session.user_id == photo.user_id %}
+      <a href="/edit_photo/{{ photo.id }}" class="button">edit</a>
+      {% endif %}
+    </div>
     {% include "photo_info.html" %}
-    {% if session.user_id == photo.user_id %}
-    <a href="/edit_photo/{{ photo.id }}" class="button">edit</a>
+  </section>
+  <div class="photo-bottom">
+    {% include "comments.html" %}
+    {% if tags %}
+    <aside class="photo-tags">
+      <h2>tags</h2>
+      {% include "photo_tags.html" %}
+    </aside>
     {% endif %}
-  </aside>
+  </div>
 </div>
 {% endblock %}

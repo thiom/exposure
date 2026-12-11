@@ -596,6 +596,8 @@ button.add-plus:hover {
 
 /* single photo */
 
+/* edit page: the photo (and the comments below it) on the left, the
+   information and the forms on the right */
 .photo-view {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 17rem;
@@ -611,6 +613,96 @@ button.add-plus:hover {
   height: auto;
 }
 
+/* photo page: the photo is centered, the information is below it, and the
+   comments are below the information with the tags on their right */
+.photo-page {
+  max-width: 65rem;
+  margin: 0 auto;
+  padding: 1rem var(--edge) 4rem var(--edge);
+  box-sizing: content-box;
+}
+
+/* the photo and its information are wider than the comments and tags below
+   them: they are centered on the page and reach past the comments and tags
+   on both sides, up to the page edges */
+.photo-main,
+.photo-page .photo-info {
+  --wide: min(90rem, calc(100vw - 2 * var(--edge)));
+  width: var(--wide);
+  max-width: none;
+  margin-left: calc((100% - var(--wide)) / 2);
+}
+
+.photo-main {
+  display: block;
+  height: auto;
+}
+
+/* the description on the left and the buttons on the right, the details
+   below them across the whole width */
+.photo-page .photo-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "description actions"
+    "details details";
+  column-gap: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.photo-page .photo-actions {
+  grid-area: actions;
+  align-self: start;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+/* back and edit are the same width */
+.photo-page .photo-actions .button {
+  width: 5rem;
+  text-align: center;
+}
+
+.photo-page .photo-info .description {
+  grid-area: description;
+  margin: 1.75rem 0 1.5rem 0;
+}
+
+/* the details as a matrix: each label above its value */
+.photo-page .details {
+  grid-area: details;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 1rem 2rem;
+  margin: 0;
+}
+
+.photo-page .details > div {
+  display: block;
+}
+
+.photo-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: 3rem;
+}
+
+.photo-page .comments {
+  max-width: none;
+}
+
+.photo-tags {
+  margin-top: 3rem;
+}
+
+.photo-tags h2 {
+  font-size: 1rem;
+  font-weight: 500;
+  margin: 0 0 1.25rem 0;
+}
+
 .photo-info .description {
   white-space: pre-line;
   margin: 1.75rem 0 1.25rem 0;
@@ -622,6 +714,10 @@ button.add-plus:hover {
   gap: 0.2rem 1rem;
   margin: 0 0 1.25rem 0;
   font-size: 0.85rem;
+}
+
+.details > div {
+  display: contents;
 }
 
 .details dt {
@@ -663,6 +759,11 @@ button.add-plus:hover {
 .comment {
   padding: 0.75rem 0;
   border-top: 1px solid var(--line);
+}
+
+/* no line between the heading and the first comment */
+.comments h2 + .comment {
+  border-top: none;
 }
 
 .comment p {
@@ -755,6 +856,21 @@ input[type="submit"].tag-button.new {
   .photo-view {
     grid-template-columns: 1fr;
     gap: 1.5rem;
+  }
+
+  .photo-bottom {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  /* on a narrow screen the tags come before the comments */
+  .photo-tags {
+    order: -1;
+    margin-top: 2rem;
+  }
+
+  .photo-page .comments {
+    margin-top: 2rem;
   }
 
   .photo-list {
