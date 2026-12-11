@@ -31,6 +31,19 @@ User can edit the description of a photo
     Get Url  ==  ${HOME_URL}/photo/${photo_id}
     Get Text  .photo-info .description  ==  Lake at dusk
 
+Clicking the photo shows it in full screen and clicking again closes it
+    ${photo_id}=  Add Photo  Lake at dawn
+    Go To  ${HOME_URL}/photo/${photo_id}
+    Get Element States  .photo-full  contains  hidden
+    Click  .photo-zoom
+    Get Element States  .photo-full  contains  visible
+    ${viewport}=  Get Viewport Size
+    ${image}=  Get BoundingBox  .photo-full img
+    Should Be True  ${image}[y] >= 0 and ${image}[y] + ${image}[height] <= ${viewport}[height]
+    Should Be True  ${image}[x] >= 0 and ${image}[x] + ${image}[width] <= ${viewport}[width]
+    Click  .photo-full
+    Get Element States  .photo-full  contains  hidden
+
 User can choose classes for a photo and change them
     Go To  ${HOME_URL}/new_photo
     Upload File By Selector  id=image  ${PHOTO}

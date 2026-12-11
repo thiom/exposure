@@ -4,7 +4,12 @@
 
 {% block content %}
 <div class="photo-page">
-  <img src="/image/{{ photo.id }}" alt="{{ photo.description }}" class="photo-main" />
+  <a href="#full" class="photo-zoom" title="show in full screen">
+    <img src="/image/{{ photo.id }}" alt="{{ photo.description }}" class="photo-main" />
+  </a>
+  <a href="#" id="full" class="photo-full" title="close">
+    <img src="/image/{{ photo.id }}" alt="{{ photo.description }}" />
+  </a>
   <section class="photo-info">
     <div class="photo-actions">
       <a href="{{ back }}" class="button">back</a>

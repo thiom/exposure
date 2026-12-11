@@ -638,6 +638,40 @@ button.add-plus:hover {
   height: auto;
 }
 
+/* clicking the photo shows it over the whole window, scaled so that all of
+   it fits on the screen; clicking it again closes it (no JavaScript: the
+   full screen photo is shown while the address ends with #full) */
+.photo-zoom {
+  display: block;
+  cursor: zoom-in;
+}
+
+.photo-full {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  padding: var(--edge);
+  background: var(--background);
+  cursor: zoom-out;
+}
+
+.photo-full:target {
+  display: block;
+}
+
+.photo-full img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* the page behind the full screen photo does not scroll */
+html:has(.photo-full:target) {
+  overflow: hidden;
+}
+
 /* the description on the left and the buttons on the right, the details
    below them across the whole width */
 .photo-page .photo-info {
