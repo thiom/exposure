@@ -321,6 +321,90 @@ input[type="submit"].login-button,
   align-items: center;
 }
 
+/* latest photos page: the search stays in the middle and all tags is on its
+   right; the box of all tags opens below them, centered under the search */
+.search-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 22.1rem) 1fr;
+  align-items: end;
+  width: 100%;
+}
+
+.search-row .search-form {
+  grid-column: 2;
+}
+
+.all-tags {
+  grid-column: 3;
+  justify-self: start;
+  margin-left: 1.5rem;
+}
+
+.all-tags summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.4rem 0;
+  list-style: none;
+  user-select: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.all-tags summary::-webkit-details-marker {
+  display: none;
+}
+
+/* the arrow points down, and up while the box is open */
+.all-tags summary::after {
+  content: "";
+  width: 0.38em;
+  height: 0.38em;
+  border-right: 1px solid var(--text);
+  border-bottom: 1px solid var(--text);
+  transform: translateY(-0.2em) rotate(45deg);
+}
+
+.all-tags[open] summary::after {
+  transform: translateY(0.1em) rotate(-135deg);
+}
+
+.all-tags summary:hover,
+.all-tags[open] summary {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.all-tags summary:focus-visible {
+  outline: 1px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* the most common tag first; the box scrolls when there are many tags */
+.all-tags-box {
+  position: absolute;
+  top: calc(100% + 1rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  width: min(40rem, 100%);
+  max-height: 60vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 1.25rem;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  border: 1px solid var(--line);
+  background: var(--background);
+}
+
+.all-tags-box .muted {
+  margin-left: 0.15rem;
+}
+
 /* collection lists */
 
 .collection-list {
@@ -914,6 +998,22 @@ input[type="submit"].tag-button.new {
   .collection-list {
     grid-template-columns: minmax(0, 1fr);
     gap: 3rem;
+  }
+
+  /* on a narrow screen all tags is below the search */
+  .search-row {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .search-row .search-form,
+  .all-tags {
+    grid-column: 1;
+  }
+
+  .all-tags {
+    justify-self: center;
+    margin: 0.5rem 0 0 0;
   }
 
 }

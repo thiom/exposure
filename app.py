@@ -144,7 +144,8 @@ def latest(page=1):
 
     latest_photos = photos.get_photos(page, PAGE_SIZE)
     return render_template("latest.html", page=page, page_count=page_count,
-                           page_url="/latest/", suffix="", photos=latest_photos)
+                           page_url="/latest/", suffix="", photos=latest_photos,
+                           all_tags=tags.get_all_tags())
 
 @app.route("/collections")
 @app.route("/collections/<int:page>")

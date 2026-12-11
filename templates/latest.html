@@ -7,9 +7,22 @@
   {% with selected = "photos" %}
   {% include "latest_tabs.html" %}
   {% endwith %}
-  {% with compact = True, query = "" %}
-  {% include "search_form.html" %}
-  {% endwith %}
+  <div class="search-row">
+    {% with compact = True, query = "" %}
+    {% include "search_form.html" %}
+    {% endwith %}
+    {% if all_tags %}
+    {# a dropdown without JavaScript: the box is shown while the details is open #}
+    <details class="all-tags">
+      <summary>all tags</summary>
+      <ul class="all-tags-box">
+        {% for tag in all_tags %}
+        <li><a href="/tag/{{ tag.id }}">#{{ tag.title }}</a> <span class="muted">{{ tag.photo_count }}</span></li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </div>
 </div>
 
 {% include "photo_list.html" %}

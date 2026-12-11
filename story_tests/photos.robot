@@ -132,6 +132,29 @@ Tabs on the latest pages are in line with the add page and the search is centere
         Should Be True  ${search}[y] > ${tab}[y] + ${tab}[height]
     END
 
+All tags opens a box of all tags below the search, the most common first
+    Add Photo  Lake at dawn  tags=lake, morning
+    Add Photo  Lake at dusk  tags=lake
+    Go To  ${HOME_URL}/latest
+    ${search}=  Get BoundingBox  .search-form
+    ${button}=  Get BoundingBox  .all-tags summary
+    Should Be True  ${button}[x] > ${search}[x] + ${search}[width]
+    Get Element States  .all-tags-box  contains  hidden
+    Click  .all-tags summary
+    Get Element States  .all-tags-box  contains  visible
+    ${box}=  Get BoundingBox  .all-tags-box
+    Should Be True  ${box}[y] > ${search}[y] + ${search}[height]
+    Get Text  .all-tags-box li >> nth=0  *=  \#lake
+    Get Text  .all-tags-box li >> nth=1  *=  \#morning
+    ${search_after}=  Get BoundingBox  .search-form
+    Should Be Equal  ${search}  ${search_after}
+    Click  .all-tags-box >> text=\#morning
+    Get Text  h1  *=  morning
+    Go To  ${HOME_URL}/latest
+    Click  .all-tags summary
+    Click  .all-tags summary
+    Get Element States  .all-tags-box  contains  hidden
+
 Add link in the top bar opens the add page with tabs
     Go To  ${HOME_URL}/
     Get Element Count  .nav-right >> text=my photos  ==  0

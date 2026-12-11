@@ -40,6 +40,14 @@ def get_tags(photo_id):
              ORDER BY tags.title"""
     return db.query(sql, [photo_id])
 
+def get_all_tags():
+    sql = """SELECT tags.id, tags.title, COUNT(*) AS photo_count
+             FROM tags, photo_tags
+             WHERE tags.id = photo_tags.tag_id
+             GROUP BY tags.id
+             ORDER BY photo_count DESC, tags.title"""
+    return db.query(sql)
+
 def photo_count(tag_id):
     sql = "SELECT COUNT(*) FROM photo_tags WHERE tag_id = ?"
     return db.query(sql, [tag_id])[0][0]

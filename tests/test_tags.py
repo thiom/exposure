@@ -212,3 +212,33 @@ class TestTagViews(TagTestCase):
 
         self.assertEqual(self.client.get(url + "/0").headers["Location"], url + "/1")
         self.assertEqual(self.client.get(url + "/3").headers["Location"], url + "/2")
+
+class TestAllTags(TagTestCase):
+    def all_tags_box(self):
+        html = self.client.get("/latest").data.decode()
+        start = html.index('<ul class="all-tags-box">')
+        return html[start:html.index("</ul>", start)]
+
+    def test_all_tags_most_common_first(self):
+        self.add_photo(tags="sky")
+        self.add_photo(tags="sea, sky")
+        self.add_photo(tags="sea, sky, lake")
+        self.add_photo(tags="fog")
+        with app.app_context():
+            rows = tags.get_all_tags()
+        self.assertEqual([(row["title"], row["photo_count"]) for row in rows],
+                         [("sky", 3), ("sea", 2), ("fog", 1), ("lake", 1)])
+
+        box = self.all_tags_box()
+        positions = [box.index("#" + title + "<") for title in ["sky", "sea", "fog", "lake"]]
+        self.assertEqual(positions, sorted(positions))
+
+    def test_all_tags_are_links(self):
+        self.add_photo(tags="sea")
+        tag_id = self.query("SELECT id FROM tags")[0][0]
+        self.logout()
+        self.assertIn('href="/tag/' + str(tag_id) + '"', self.all_tags_box())
+
+    def test_no_all_tags_without_tags(self):
+        self.add_photo()
+        self.assertNotIn(b"all tags", self.client.get("/latest").data)
